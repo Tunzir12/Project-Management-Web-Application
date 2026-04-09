@@ -5,6 +5,12 @@
     "packageManager": "npm"
   },
   "newProjectRoot": "projects",
+  "schematics": {
+    "@schematics/angular:component": {
+      "inlineStyle": true,
+      "style": "none"
+    }
+  },
   "projects": {
     "client": {
       "projectType": "application",
