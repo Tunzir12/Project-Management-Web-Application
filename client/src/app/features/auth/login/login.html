@@ -1,0 +1,31 @@
+<section>
+    <div class=" bg-amber-200">
+        <h1>Login</h1>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div>
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p>Email is required and must be valid.</p>
+      }
+    </div>
+
+    <div>
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p>Password is required and must be at least 6 characters.</p>
+      }
+    </div>
+
+    <button class="btn btn-primary bg-blue-800" type="submit" [disabled]="form.invalid">Login</button>
+  </form>
+
+  <p>
+    No account?
+    <a routerLink="/register">Register</a>
+  </p>
+    </div>
+  
+</section>
