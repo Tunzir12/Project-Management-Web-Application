@@ -1,11 +1,11 @@
-<section>
+<section class="text-center">
     <div class=" bg-amber-200">
         <h1>Login</h1>
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()">
     <div>
       <label for="email">Email</label>
-      <input id="email" type="email" formControlName="email" />
+      <input id="email" type="email" formControlName="email" class="primary" />
       @if (form.controls.email.touched && form.controls.email.invalid) {
         <p>Email is required and must be valid.</p>
       }
