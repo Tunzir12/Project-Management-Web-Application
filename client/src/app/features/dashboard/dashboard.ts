@@ -1,9 +1,14 @@
 import { Component } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../core/services/auth';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [],
+  standalone: true,
+  imports: [RouterLink],
   templateUrl: './dashboard.html',
-  styles: ``,
 })
-export class Dashboard {}
+export class Dashboard {
+  constructor(public auth: Auth, private router: Router) {}
+
+}

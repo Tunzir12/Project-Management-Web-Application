@@ -17,6 +17,10 @@ export class Register {
   private router = inject(Router);
 
   form = this.fb.group({
+    firstName: ['', Validators.required],
+    middleName: [''],
+    lastName: ['', Validators.required],
+    birthDate: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
     confirmPassword: ['', [Validators.required]],
@@ -28,7 +32,7 @@ export class Register {
       return;
     }
 
-    const { email, password, confirmPassword } = this.form.getRawValue();
+    const { firstName, middleName, lastName, birthDate, email, password, confirmPassword } = this.form.getRawValue();
 
     if (password !== confirmPassword) {
       this.form.get('confirmPassword')?.setErrors({ mismatch: true });
