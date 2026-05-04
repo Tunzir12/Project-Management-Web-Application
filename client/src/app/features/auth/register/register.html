@@ -1,26 +1,26 @@
 <section class="text-center justify-self-center">
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col items-center gap-4 border-4 border-b-emerald-900 max-w-3xl p-10">
     <div>
-      <label for="text">First Name</label>
-      <input id="text" type="text" formControlName="firstName" class="border-2 rounded-md border-b-amber-950" />
+      <label for="firstName">First Name</label>
+      <input id="firstName" type="text" formControlName="firstName" class="border-2 rounded-md border-b-amber-950" />
       @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
         <p>First name is required.</p>
       }
     </div>
     <div>
-      <label for="text">Middle Name</label>
-      <input id="text" type="text" formControlName="middleName" class="border-2 rounded-md border-b-amber-950" />
+      <label for="middleName">Middle Name</label>
+      <input id="middleName" type="text" formControlName="middleName" class="border-2 rounded-md border-b-amber-950" />
     </div>
     <div>
-      <label for="text">Last Name</label>
-      <input id="text" type="text" formControlName="lastName" class="border-2 rounded-md border-b-amber-950" />
+      <label for="lastName">Last Name</label>
+      <input id="lastName" type="text" formControlName="lastName" class="border-2 rounded-md border-b-amber-950" />
       @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
         <p>Last name is required.</p>
       }
     </div>
     <div>
-      <label for="date">Birth Date</label>
-      <input id="date" type="date" formControlName="birthDate" class="border-2 rounded-md border-b-amber-950" />
+      <label for="birthDate">Birth Date</label>
+      <input id="birthDate" type="date" formControlName="birthDate" class="border-2 rounded-md border-b-amber-950" />
       @if (form.controls.birthDate.touched && form.controls.birthDate.invalid) {
         <p>Birth date is required.</p>
       }
@@ -38,6 +38,19 @@
       <input id="password" type="password" formControlName="password" class="border-2 rounded-md border-b-amber-950"/>
       @if (form.controls.password.touched && form.controls.password.invalid) {
         <p>Password is required and must be at least 6 characters.</p>
+      }
+    </div>
+
+    <div>
+      <label for="confirmPassword">Confirm Password</label>
+      <input id="confirmPassword" type="password" formControlName="confirmPassword" class="border-2 rounded-md border-b-amber-950"/>
+      @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.invalid) {
+        @if (form.controls.confirmPassword.errors?.['required']) {
+          <p>Please confirm your password.</p>
+        }
+        @if (form.controls.confirmPassword.errors?.['mismatch']) {
+          <p>Passwords do not match.</p>
+        }
       }
     </div>
 

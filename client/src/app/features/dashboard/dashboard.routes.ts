@@ -4,6 +4,6 @@ import { Projects } from '../projects/projects';
 
 
 export const DASHBOARD_ROUTES: Routes = [
-  { path: 'dashboard', component: Dashboard },
+  { path: '', component: Dashboard },
   { path: 'projects', component: Projects },
 ];

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Auth } from '../../../core/services/auth';
+import { AuthService } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-login',
@@ -11,7 +11,7 @@ import { Auth } from '../../../core/services/auth';
 })
 export class Login {
   private fb = inject(FormBuilder);
-  private authService = inject(Auth);
+  private auth = inject(AuthService);
   private router = inject(Router);
 
   form = this.fb.group({
@@ -25,12 +25,6 @@ export class Login {
       return;
     }
 
-    const { email, password } = this.form.getRawValue();
-    this.authService.login({
-      email: email!,
-      password: password!,
-    });
-
-    this.router.navigate(['/dashboard']);
+    this.auth.login();
   }
 }

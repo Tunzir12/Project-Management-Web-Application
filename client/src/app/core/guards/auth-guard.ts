@@ -1,14 +1,16 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Auth } from '../services/auth';
+import { map,filter, take, switchMap } from 'rxjs/operators';
+import { AuthService } from '../services/auth';
 
 export const authGuard: CanActivateFn = () => {
-  const auth = inject(Auth);
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (auth.isLoggedIn()) {
-    return true;
-  }
-
-  return router.createUrlTree(['/login']);
+  return auth.isAuthenticated$.pipe(
+    filter(loading => !loading),      // wait until Auth0 finishes loading
+    take(1),
+    switchMap(() => auth.isAuthenticated$),
+    map(isAuthenticated => isAuthenticated || router.createUrlTree(['/auth/login']))
+  );
 };

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth-guard';
+import { AuthGuard } from '@auth0/auth0-angular';
 
 export const routes: Routes = [
   { path: '',
@@ -13,14 +13,14 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    canActivate: [authGuard],
+    canActivate: [AuthGuard],
     loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
      loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES),
   },
 
   {
     path: 'projects',
-    canActivate: [authGuard],
+    canActivate: [AuthGuard],
     loadComponent: () =>
       import('./features/projects/projects').then(m => m.Projects)
   },

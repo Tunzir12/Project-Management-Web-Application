@@ -1,19 +1,20 @@
-import { Component } from '@angular/core';
-import { Auth } from '../../../core/services/auth';
-import { Router } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../../../core/services/auth';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './navbar.html',
 })
 export class Navbar {
+  auth = inject(AuthService);
+  private router = inject(Router);
 
-  constructor(public auth: Auth, private router: Router) {}
-
-    logout(): void {
+  logout(): void {
     this.auth.logout();
-    this.router.navigate(['/login']);
+    this.router.navigate(['/auth/login']);
   }
 }

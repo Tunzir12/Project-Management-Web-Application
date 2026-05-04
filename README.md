@@ -123,7 +123,7 @@ The main dashboard shows the logged-in user's activity across all projects:
 | Backend | Node.js with Express |
 | Database | PostgreSQL |
 | ORM | Prisma |
-| Authentication | JWT + bcrypt |
+| Authentication | Auth0 |
 
 ### Libraries and Tools
 

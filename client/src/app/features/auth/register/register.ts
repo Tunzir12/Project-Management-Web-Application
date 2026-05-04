@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Auth } from '../../../core/services/auth';
+import { AuthService } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-register',
@@ -13,7 +13,7 @@ import { Auth } from '../../../core/services/auth';
 
 export class Register {
   private fb = inject(FormBuilder);
-  private authService = inject(Auth);
+  private auth = inject(AuthService);
   private router = inject(Router);
 
   form = this.fb.group({
@@ -39,11 +39,6 @@ export class Register {
       return;
     }
 
-    this.authService.register({
-      email: email!,
-      password: password!,
-    });
-
-    this.router.navigate(['/dashboard']); 
+    this.auth.register({ firstName, middleName, lastName, birthDate, email, password });
 }
 }
