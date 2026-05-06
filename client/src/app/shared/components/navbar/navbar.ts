@@ -1,20 +1,18 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AsyncPipe } from '@angular/common';
 import { AuthService } from '../../../core/services/auth';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [RouterLink, AsyncPipe],
   templateUrl: './navbar.html',
 })
 export class Navbar {
-  auth = inject(AuthService);
-  private router = inject(Router);
+  readonly auth = inject(AuthService);
 
   logout(): void {
     this.auth.logout();
-    this.router.navigate(['/auth/login']);
   }
 }

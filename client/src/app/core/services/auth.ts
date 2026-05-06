@@ -11,10 +11,12 @@ export interface AppAuthUser {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  readonly isLoading$: Observable<boolean>;
   readonly isAuthenticated$: Observable<boolean>;
   readonly user$: Observable<AppAuthUser | null | undefined>;
 
   constructor(private auth0: Auth0Service) {
+    this.isLoading$ = this.auth0.isLoading$;
     this.isAuthenticated$ = this.auth0.isAuthenticated$;
     this.user$ = this.auth0.user$ as Observable<AppAuthUser | null | undefined>;
   }
