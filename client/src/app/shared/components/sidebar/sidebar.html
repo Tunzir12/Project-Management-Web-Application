@@ -1,0 +1,36 @@
+<aside class="sticky top-16 h-[calc(100vh-4rem)] border-r border-slate-200 bg-white px-4 py-6">
+  <nav class="space-y-2">
+    <a
+      routerLink="/dashboard"
+      routerLinkActive="bg-slate-100 text-slate-900"
+      [routerLinkActiveOptions]="{ exact: true }"
+      class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+    >
+      Dashboard
+    </a>
+
+    <a
+      routerLink="/projects"
+      routerLinkActive="bg-slate-100 text-slate-900"
+      class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+    >
+      Projects
+    </a>
+
+    <a
+      routerLink="/notifications"
+      routerLinkActive="bg-slate-100 text-slate-900"
+      class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+    >
+      Notifications
+    </a>
+
+    <a
+      routerLink="/profile"
+      routerLinkActive="bg-slate-100 text-slate-900"
+      class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+    >
+      Profile
+    </a>
+  </nav>
+</aside>

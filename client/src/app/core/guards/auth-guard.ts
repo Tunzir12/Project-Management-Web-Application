@@ -1,14 +1,28 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Auth } from '../services/auth';
+import { map, take } from 'rxjs/operators';
+import { AuthService } from '../services/auth';
 
-export const authGuard: CanActivateFn = () => {
-  const auth = inject(Auth);
+export const guestOnlyGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (auth.isLoggedIn()) {
-    return true;
-  }
+  return auth.isAuthenticated$.pipe(
+    take(1),
+    map(isAuthenticated =>
+      isAuthenticated ? router.createUrlTree(['/dashboard']) : true
+    )
+  );
+};
 
-  return router.createUrlTree(['/login']);
+export const rootRedirectGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.isAuthenticated$.pipe(
+    take(1),
+    map(isAuthenticated =>
+      router.createUrlTree([isAuthenticated ? '/dashboard' : '/auth/login'])
+    )
+  );
 };

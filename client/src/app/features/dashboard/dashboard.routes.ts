@@ -1,8 +1,9 @@
 import { Routes } from '@angular/router';
 import { Dashboard } from './dashboard';
+import { Projects } from '../projects/projects';
 
 
-export const AUTH_ROUTES: Routes = [
+export const DASHBOARD_ROUTES: Routes = [
   { path: '', component: Dashboard },
-
+  { path: 'projects', component: Projects },
 ];

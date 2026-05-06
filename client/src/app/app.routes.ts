@@ -1,24 +1,56 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth-guard';
+import { authGuardFn } from '@auth0/auth0-angular';
+import { guestOnlyGuard, rootRedirectGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
-  { path: '',
-    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
-  },
-
   {
-    path: 'dashboard',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/dashboard/dashboard').then(m => m.Dashboard)
+    path: '',
+    canActivate: [rootRedirectGuard],
+    pathMatch: 'full',
+    children: [],
   },
-
   {
-    path: 'projects',
-    canActivate: [authGuard],
+    path: 'login',
+    canActivate: [guestOnlyGuard],
     loadComponent: () =>
-      import('./features/projects/projects').then(m => m.Projects)
+      import('./features/auth/login/login').then((m) => m.Login),
   },
-
-  { path: '**', redirectTo: 'auth/login' }
+  {
+    path: 'register',
+    canActivate: [guestOnlyGuard],
+    loadComponent: () =>
+      import('./features/auth/register/register').then((m) => m.Register),
+  },
+  {
+    path: '',
+    canActivate: [authGuardFn],
+    loadComponent: () =>
+      import('./layouts/app-shell/app-shell').then((m) => m.AppShell),
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'projects',
+        loadComponent: () =>
+          import('./features/projects/projects').then((m) => m.Projects),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications').then((m) => m.Notifications),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile').then((m) => m.Profile),
+      },
+    ],
+  },
+  {
+    path: '**',
+    redirectTo: 'login',
+  },
 ];
