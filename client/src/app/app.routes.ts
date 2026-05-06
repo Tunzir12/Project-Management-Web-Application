@@ -1,21 +1,26 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from '@auth0/auth0-angular';
+import { guestOnlyGuard, rootRedirectGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
   { path: '',
-    redirectTo: 'dashboard',
-    pathMatch: 'full'
+    canActivate: [rootRedirectGuard],
+    children: []
   },
   {
-    path: 'auth',
-    loadChildren: () =>
-      import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
+    path: 'login',
+    canActivate: [guestOnlyGuard],
+    loadComponent: () => import('./features/auth/login/login').then(m => m.Login)
+  },
+  {
+    path: 'register',
+    canActivate: [guestOnlyGuard],
+    loadComponent: () => import('./features/auth/register/register').then(m => m.Register)
   },
   {
     path: 'dashboard',
     canActivate: [AuthGuard],
-    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
-     loadChildren: () => import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES),
+    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard)
   },
 
   {
@@ -24,6 +29,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/projects/projects').then(m => m.Projects)
   },
+  
 
-  { path: '**', redirectTo: 'auth/login' }
+  { path: '**', redirectTo: 'login' }
 ];

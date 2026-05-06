@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
 
 @Component({
@@ -8,37 +8,22 @@ import { AuthService } from '../../../core/services/auth';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.html',
-  styles: ``,
 })
-
 export class Register {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
-  private router = inject(Router);
 
-  form = this.fb.group({
-    firstName: ['', Validators.required],
-    middleName: [''],
-    lastName: ['', Validators.required],
-    birthDate: ['', Validators.required],
+  form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    confirmPassword: ['', [Validators.required]],
   });
 
-  onSubmit() {
+  onSubmit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const { firstName, middleName, lastName, birthDate, email, password, confirmPassword } = this.form.getRawValue();
-
-    if (password !== confirmPassword) {
-      this.form.get('confirmPassword')?.setErrors({ mismatch: true });
-      return;
-    }
-
-    this.auth.register({ firstName, middleName, lastName, birthDate, email, password });
-}
+    const { email } = this.form.getRawValue();
+    this.auth.register(email, '/onboarding');
+  }
 }
