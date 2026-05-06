@@ -1,1 +1,47 @@
-<p>project-list works!</p>
+<section class="space-y-6">
+  <header class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <p class="text-sm font-medium text-slate-500">
+        {{ today | date:'EEEE, d MMMM y' }}
+      </p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+        Projects
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm text-slate-600">
+        Create and manage your personal and collaborative projects here.
+      </p>
+    </div>
+
+    <a
+      routerLink="/projects/new"
+      class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+    >
+      Create project
+    </a>
+  </header>
+
+  @if (hasProjects) {
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      @for (project of projects; track project.id) {
+        <app-project-card [project]="project"></app-project-card>
+      }
+    </div>
+  } @else {
+    <section class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-sm">
+      <div class="mx-auto max-w-md">
+        <h2 class="text-xl font-semibold text-slate-900">
+          No projects yet
+        </h2>
+        <p class="mt-2 text-sm text-slate-600">
+          Start by creating your first personal or collaborative project.
+        </p>
+        <a
+          routerLink="/projects/new"
+          class="mt-6 inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+        >
+          Create your first project
+        </a>
+      </div>
+    </section>
+  }
+</section>

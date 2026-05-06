@@ -34,8 +34,27 @@ export const routes: Routes = [
       },
       {
         path: 'projects',
-        loadComponent: () =>
-          import('./features/projects/projects').then((m) => m.Projects),
+        canActivate: [authGuardFn],
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/projects/project-list/project-list')
+                .then(m => m.ProjectList),
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./features/projects/project-form/project-form')
+                .then(m => m.ProjectForm),
+          },
+          {
+            path: ':projectId',
+            loadComponent: () =>
+              import('./features/projects/project-detail/project-detail')
+                .then(m => m.ProjectDetail),
+          }
+        ],
       },
       {
         path: 'notifications',
