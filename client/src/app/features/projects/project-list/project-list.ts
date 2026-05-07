@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ProjectCard } from '../../../shared/components/project-card/project-card';
 import { Project } from '../../../models/project.model';
@@ -7,7 +6,7 @@ import { Project } from '../../../models/project.model';
 @Component({
   selector: 'app-projects-list',
   standalone: true,
-  imports: [RouterLink, DatePipe, ProjectCard],
+  imports: [RouterLink,ProjectCard],
   templateUrl: './project-list.html',
 })
 export class ProjectList {

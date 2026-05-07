@@ -1,12 +1,11 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth';
-import { Navbar } from '../../shared/components/navbar/navbar';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [Navbar],
+  imports: [],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
