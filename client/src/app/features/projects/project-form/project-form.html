@@ -1,1 +1,97 @@
-<p>project-form works!</p>
+<div class="project-form">
+  <h1 *ngIf="isEditMode; else createTitle">Edit project</h1>
+  <ng-template #createTitle>
+    <h1>Create project</h1>
+  </ng-template>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <div>
+      <label>
+        Name
+        <input type="text" formControlName="name" />
+      </label>
+      <div *ngIf="form.controls.name.touched && form.controls.name.invalid">
+        Name is required and must be at most 100 characters.
+      </div>
+    </div>
+
+    <div>
+      <label>
+        Description
+        <textarea rows="4" formControlName="description"></textarea>
+      </label>
+      <div
+        *ngIf="
+          form.controls.description.touched &&
+          form.controls.description.invalid
+        "
+      >
+        Description is required and must be at most 500 characters.
+      </div>
+    </div>
+
+    <div>
+      <label>
+        Type
+        <select formControlName="type">
+          <option *ngFor="let t of projectTypes" [value]="t">
+            {{ t }}
+          </option>
+        </select>
+      </label>
+    </div>
+
+    <div>
+      <label>
+        Status
+        <select formControlName="status">
+          <option *ngFor="let s of projectStatuses" [value]="s">
+            {{ s }}
+          </option>
+        </select>
+      </label>
+    </div>
+
+    <div>
+      <label>
+        Total tasks
+        <input type="number" formControlName="totalTasks" />
+      </label>
+    </div>
+
+    <div>
+      <label>
+        Completed tasks
+        <input type="number" formControlName="completedTasks" />
+      </label>
+    </div>
+
+    <div>
+      <label>
+        Planned hours
+        <input type="number" formControlName="plannedHours" />
+      </label>
+    </div>
+
+    <div>
+      <label>
+        Worked hours
+        <input type="number" formControlName="workedHours" />
+      </label>
+    </div>
+
+    <div>
+      <label>
+        Members
+        <input type="number" formControlName="memberCount" />
+      </label>
+    </div>
+
+    <div class="project-form__actions">
+      <button type="submit" [disabled]="form.invalid">
+        {{ isEditMode ? 'Save changes' : 'Create project' }}
+      </button>
+      <button type="button" (click)="onCancel()">Cancel</button>
+    </div>
+  </form>
+</div>
