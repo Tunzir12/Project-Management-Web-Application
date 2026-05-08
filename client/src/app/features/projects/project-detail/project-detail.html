@@ -1,1 +1,54 @@
-<p>project-detail works!</p>
+<div class="project-detail" *ngIf="project(); else notFound">
+  <button type="button" (click)="goBack()">Back to projects</button>
+
+  <header class="project-detail__header">
+    <h1>{{ project()?.name }}</h1>
+    <span class="badge badge--status">{{ project()?.status }}</span>
+    <span class="badge badge--type">{{ project()?.type }}</span>
+
+    <button type="button" (click)="editProject()">
+      Edit project
+    </button>
+  </header>
+
+  <section class="project-detail__meta">
+    <p>
+      Created:
+      {{ project()?.createdAt | date: 'medium' }}
+      · by {{ project()?.createdBy }}
+    </p>
+    <p *ngIf="project()?.memberCount">
+      Members: {{ project()?.memberCount }}
+    </p>
+    <p *ngIf="project()?.plannedHours || project()?.workedHours">
+      Hours:
+      <ng-container *ngIf="project()?.workedHours">
+        {{ project()?.workedHours }} worked
+      </ng-container>
+      <ng-container *ngIf="project()?.plannedHours">
+        / {{ project()?.plannedHours }} planned
+      </ng-container>
+    </p>
+  </section>
+
+  <section class="project-detail__description">
+    <h2>Description</h2>
+    <p>{{ project()?.description }}</p>
+  </section>
+
+  <section class="project-detail__progress">
+    <h2>Progress</h2>
+    <p>
+      {{ project()?.progress }}% ·
+      {{ project()?.completedTasks ?? 0 }} / {{ project()?.totalTasks }} tasks
+    </p>
+    <!-- Later replace this with a progress bar component -->
+  </section>
+
+  <!-- Later: embed TaskListComponent here -->
+</div>
+
+<ng-template #notFound>
+  <p>Project not found.</p>
+  <button type="button" (click)="goBack()">Back to projects</button>
+</ng-template>
