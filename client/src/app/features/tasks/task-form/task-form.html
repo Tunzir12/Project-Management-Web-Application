@@ -1,1 +1,135 @@
-<p>task-form works!</p>
+<!-- src/app/features/tasks/components/task-form/task-form.html -->
+<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+  <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+    New task
+  </h3>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-4 space-y-4" novalidate>
+    <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">
+            Title
+        </label>
+        <input
+            type="text"
+            formControlName="title"
+            placeholder="Enter task title"
+            class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+        />
+        @if (f.title.touched && f.title.errors) {
+            <p class="mt-1 text-xs text-red-600">
+                @if (f.title.errors['required']) {
+                    <span>Title is required.</span>
+                }
+                @if (f.title.errors['minlength']) {
+                    <span>Title must be at least 3 characters.</span>
+                }
+            </p>
+        }
+    </div>
+
+    <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">
+            Description
+        </label>
+        <textarea
+            rows="3"
+        formControlName="description"
+        placeholder="Describe the task"
+        class="block w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-4"
+        [class.border-slate-300]="!(f.description.touched && f.description.invalid)"
+        [class.focus:border-sky-500]="!(f.description.touched && f.description.invalid)"
+        [class.focus:ring-sky-100]="!(f.description.touched && f.description.invalid)"
+        [class.border-red-400]="f.description.touched && f.description.invalid"
+        [class.focus:border-red-500]="f.description.touched && f.description.invalid"
+        [class.focus:ring-red-100]="f.description.touched && f.description.invalid"
+      ></textarea>
+
+      @if (f.description.touched && f.description.errors) {
+        <p class="mt-1 text-xs text-red-600">
+          @if (f.description.errors['required']) {
+            <span>Description is required.</span>
+          }
+          @if (f.description.errors['minlength']) {
+            <span>Description must be at least 3 characters.</span>
+          }
+        </p>
+      }
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">
+          End date (optional)
+        </label>
+        <input
+          type="date"
+          formControlName="endDate"
+          class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">
+          Worked hours (optional)
+        </label>
+        <input
+          type="number"
+          min="0"
+          formControlName="workedHours"
+          class="block w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-4"
+          [class.border-slate-300]="!(f.workedHours.touched && f.workedHours.invalid)"
+          [class.focus:border-sky-500]="!(f.workedHours.touched && f.workedHours.invalid)"
+          [class.focus:ring-sky-100]="!(f.workedHours.touched && f.workedHours.invalid)"
+          [class.border-red-400]="f.workedHours.touched && f.workedHours.invalid"
+          [class.focus:border-red-500]="f.workedHours.touched && f.workedHours.invalid"
+          [class.focus:ring-red-100]="f.workedHours.touched && f.workedHours.invalid"
+        />
+
+        @if (f.workedHours.touched && f.workedHours.errors) {
+          <p class="mt-1 text-xs text-red-600">
+            @if (f.workedHours.errors['min']) {
+              <span>Worked hours cannot be negative.</span>
+            }
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-slate-700">
+          Status
+        </label>
+        <select
+          formControlName="status"
+          class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+        >
+          <option value="not started">Not started</option>
+          <option value="pending">Pending</option>
+          <option value="started">Started</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+      >
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        [disabled]="submitting"
+        class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (!submitting) {
+          <span>Add task</span>
+        } @else {
+          <span>Adding...</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>
