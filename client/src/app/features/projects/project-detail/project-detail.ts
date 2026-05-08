@@ -1,29 +1,44 @@
-import { Component, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AsyncPipe, DatePipe,} from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CommonModule, DatePipe } from '@angular/common';
 import { Project } from '../../../models/project.model';
-// Later you'll import ProjectsApi to load real data.
+import { Task, TaskStatus } from '../../../models/task.model';
+import { TaskForm } from '../../../features/tasks/task-form/task-form';
 
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [CommonModule, DatePipe, RouterLink, TaskForm],
   templateUrl: './project-detail.html',
 })
 export class ProjectDetail {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
-  readonly projectId = this.route.snapshot.paramMap.get('projectId');
-
-  // Temporary mock; replace with ProjectsApi.getProjectById(projectId)
-  project: Project | null = this.projectId
-    ? ({
-        id: this.projectId,
+  private allProjects = signal<Project[]>([
+    {
+      id: 'p1',
+      name: 'Personal Productivity Planner',
+      description:
+        'A personal planning project for organizing weekly work, tasks, and reporting flow.',
+      type: 'personal',
+      status: 'in-progress' as any, // adjust to your ProjectStatus union
+      progress: 45,
+      totalTasks: 10,
+      completedTasks: 4,
+      workedHours: 16,
+      plannedHours: 32,
+      memberCount: 1,
+      createdAt: '2026-05-01T10:00:00.000Z',
+      createdBy: 'user123',
+    },
+    {
+      id: 'p2',
       name: 'Collaborative Course Project',
       description:
           'A collaborative course project with tasks, worked hours, and weekly reporting.',
       type: 'collaborative',
-        status: 'on-hold',
+      status: 'in-progress' as any,
       progress: 62,
       totalTasks: 16,
       completedTasks: 10,
@@ -32,10 +47,54 @@ export class ProjectDetail {
       memberCount: 4,
       createdAt: '2026-04-28T12:00:00.000Z',
       createdBy: 'user456',
-      } as Project)
-    : null;
+    },
+  ]);
 
-  get typeLabel(): string {
-    return this.project?.type === 'collaborative' ? 'Collaborative' : 'Personal';
+  readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
+
+  readonly project = computed<Project | undefined>(() =>
+    this.allProjects().find((p) => p.id === this.projectId),
+  );
+
+  // Temporary task list for UI; later replace with TasksApi
+  tasks = signal<Task[]>([]);
+
+  showTaskForm = signal(false);
+
+  get filteredTasks(): Task[] {
+    return this.tasks().filter((t) => t.projectId === this.projectId);
+  }
+
+  toggleTaskForm(): void {
+    this.showTaskForm.update((current) => !current);
+  }
+
+  handleTaskCreated(task: {
+    projectId: string;
+    description: string;
+    endDate: string | null;
+    workedHours: number;
+    status: TaskStatus;
+  }): void {
+    const newTask: Task = {
+      id: crypto.randomUUID(),
+      projectId: task.projectId,
+      description: task.description,
+      createdAt: new Date().toISOString(),
+      endDate: task.endDate,
+      workedHours: task.workedHours,
+      status: task.status,
+      assignedMemberId: null,
+    };
+
+    this.tasks.update((existing) => [newTask, ...existing]);
+  }
+
+  goBack(): void {
+    this.router.navigate(['/projects']);
+  }
+
+  editProject(): void {
+    this.router.navigate(['/projects', this.projectId, 'edit']);
   }
 }
