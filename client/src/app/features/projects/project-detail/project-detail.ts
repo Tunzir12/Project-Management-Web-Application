@@ -71,6 +71,7 @@ export class ProjectDetail {
 
   handleTaskCreated(task: {
     projectId: string;
+    title: string;
     description: string;
     endDate: string | null;
     workedHours: number;
@@ -79,6 +80,7 @@ export class ProjectDetail {
     const newTask: Task = {
       id: crypto.randomUUID(),
       projectId: task.projectId,
+      title: task.title,
       description: task.description,
       createdAt: new Date().toISOString(),
       endDate: task.endDate,
