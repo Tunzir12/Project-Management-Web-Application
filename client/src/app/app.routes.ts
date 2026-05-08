@@ -61,6 +61,12 @@ export const routes: Routes = [
                 .then(m => m.ProjectForm),
           },
           {
+            path: ':projectId/activity',
+            loadComponent: () =>
+              import('./features/projects/project-activity/project-activity')
+                .then(m => m.ProjectActivity),
+          },
+          {
             path: ':projectId/tasks/new',
             loadComponent: () =>
               import('./features/tasks/task-form/task-form')

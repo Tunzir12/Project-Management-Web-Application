@@ -36,7 +36,7 @@ export class ProjectDetail {
       id: 'p2',
       name: 'Collaborative Course Project',
       description:
-        'A collaborative project for building the course application with task assignment and activity tracking.',
+          'A collaborative course project with tasks, worked hours, and weekly reporting.',
       type: 'collaborative',
       status: 'in-progress' as any,
       progress: 62,
@@ -71,6 +71,7 @@ export class ProjectDetail {
 
   handleTaskCreated(task: {
     projectId: string;
+    title: string;
     description: string;
     endDate: string | null;
     workedHours: number;
@@ -79,6 +80,7 @@ export class ProjectDetail {
     const newTask: Task = {
       id: crypto.randomUUID(),
       projectId: task.projectId,
+      title: task.title,
       description: task.description,
       createdAt: new Date().toISOString(),
       endDate: task.endDate,

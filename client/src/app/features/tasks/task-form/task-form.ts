@@ -19,6 +19,7 @@ export class TaskForm {
     endDate: string | null;
     workedHours: number;
     status: TaskStatus;
+    assignedMemberId: string | null;
   }>();
 
   private fb = inject(FormBuilder);
@@ -27,10 +28,11 @@ export class TaskForm {
 
   form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.minLength(3)]],
-    description: ['', [Validators.required, Validators.minLength(3)]],
+    description: ['',],
     endDate: ['' as string | ''],
     workedHours: [0, [Validators.min(0)]],
-    status: ['pending' as TaskStatus, Validators.required],
+    status: ['not started' as TaskStatus, Validators.required],
+    assignedMemberId: ['' as string | ''],
   });
 
   get f() {
@@ -44,6 +46,7 @@ export class TaskForm {
       endDate: '',
       workedHours: 0,
       status: 'not started',
+      assignedMemberId: '',
     });
     this.cancelled.emit();
   }
@@ -64,6 +67,7 @@ export class TaskForm {
       endDate: raw.endDate || null,
       workedHours: raw.workedHours ?? 0,
       status: raw.status,
+      assignedMemberId: raw.assignedMemberId || null,
     };
 
     this.submitted.emit(payload);
