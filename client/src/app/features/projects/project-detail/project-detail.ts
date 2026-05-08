@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CommonModule, DatePipe, NgIf } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { Project } from '../../../models/project.model';
+import { Task, TaskStatus } from '../../../models/task.model';
+import { TaskForm } from '../../../features/tasks/task-form/task-form';
 
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe, NgIf],
+  imports: [CommonModule, DatePipe, RouterLink, TaskForm],
   templateUrl: './project-detail.html',
 })
 export class ProjectDetail {
@@ -20,7 +22,7 @@ export class ProjectDetail {
       description:
         'A personal planning project for organizing weekly work, tasks, and reporting flow.',
       type: 'personal',
-      status: 'in-progress',
+      status: 'in-progress' as any, // adjust to your ProjectStatus union
       progress: 45,
       totalTasks: 10,
       completedTasks: 4,
@@ -36,7 +38,7 @@ export class ProjectDetail {
       description:
         'A collaborative project for building the course application with task assignment and activity tracking.',
       type: 'collaborative',
-      status: 'in-progress',
+      status: 'in-progress' as any,
       progress: 62,
       totalTasks: 16,
       completedTasks: 10,
@@ -49,15 +51,50 @@ export class ProjectDetail {
   ]);
 
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
+
   readonly project = computed<Project | undefined>(() =>
     this.allProjects().find((p) => p.id === this.projectId),
   );
 
-  goBack() {
+  // Temporary task list for UI; later replace with TasksApi
+  tasks = signal<Task[]>([]);
+
+  showTaskForm = signal(false);
+
+  get filteredTasks(): Task[] {
+    return this.tasks().filter((t) => t.projectId === this.projectId);
+  }
+
+  toggleTaskForm(): void {
+    this.showTaskForm.update((current) => !current);
+  }
+
+  handleTaskCreated(task: {
+    projectId: string;
+    description: string;
+    endDate: string | null;
+    workedHours: number;
+    status: TaskStatus;
+  }): void {
+    const newTask: Task = {
+      id: crypto.randomUUID(),
+      projectId: task.projectId,
+      description: task.description,
+      createdAt: new Date().toISOString(),
+      endDate: task.endDate,
+      workedHours: task.workedHours,
+      status: task.status,
+      assignedMemberId: null,
+    };
+
+    this.tasks.update((existing) => [newTask, ...existing]);
+  }
+
+  goBack(): void {
     this.router.navigate(['/projects']);
   }
 
-  editProject() {
+  editProject(): void {
     this.router.navigate(['/projects', this.projectId, 'edit']);
   }
 }
