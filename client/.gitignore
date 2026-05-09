@@ -44,3 +44,6 @@ __screenshots__/
 Thumbs.db
 
 .env
+profile.model.ts
+profile-api.spec.ts
+profile-api.ts
