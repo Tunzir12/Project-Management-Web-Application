@@ -1,1 +1,328 @@
-<p>profile works!</p>
+<div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
+  <!-- Header -->
+  <div class="mb-6 flex items-center justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-semibold text-slate-900">
+        Profile
+      </h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Manage your personal details and preferences for this workspace.
+      </p>
+    </div>
+
+    <!-- Right side mini-card -->
+    <div class="flex items-center gap-3">
+      <div
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700"
+      >
+        ?
+      </div>
+      <div class="text-right">
+        <p class="text-xs font-medium text-slate-900">Your profile</p>
+        <p class="text-[11px] text-slate-500">
+          Email from Auth0
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main card -->
+  <div
+    class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
+  >
+    <div *ngIf="loading" class="text-sm text-slate-500">
+      Loading profile...
+    </div>
+
+    <ng-container *ngIf="!loading && profile">
+      <div
+        *ngIf="error"
+        class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+      >
+        {{ error }}
+      </div>
+
+      <div
+        *ngIf="success"
+        class="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700"
+      >
+        {{ success }}
+      </div>
+
+      <dl class="divide-y divide-slate-100">
+        <!-- Name -->
+        <div class="flex items-start justify-between gap-4 py-3">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Full name
+            </dt>
+            <dd class="mt-1 text-sm text-slate-900" *ngIf="!editingName">
+              {{ profile.name }}
+            </dd>
+            <dd *ngIf="editingName" class="mt-2">
+              <input
+                type="text"
+                [(ngModel)]="nameDraft"
+                class="block w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                placeholder="Your full name"
+              />
+              <p class="mt-1 text-xs text-slate-500">
+                This is shown in project ownership and reports.
+              </p>
+            </dd>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              *ngIf="!editingName"
+              type="button"
+              (click)="onEditName()"
+              class="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
+              Edit
+            </button>
+            <div *ngIf="editingName" class="flex gap-2">
+              <button
+                type="button"
+                (click)="onCancelName()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="onSaveName()"
+                [disabled]="saving"
+                class="rounded-xl bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Display name -->
+        <div class="flex items-start justify-between gap-4 py-3">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Display name
+            </dt>
+            <dd class="mt-1 text-sm text-slate-900" *ngIf="!editingDisplayName">
+              {{ profile.displayName }}
+            </dd>
+            <dd *ngIf="editingDisplayName" class="mt-2">
+              <input
+                type="text"
+                [(ngModel)]="displayNameDraft"
+                class="block w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                placeholder="What should teammates see?"
+              />
+              <p class="mt-1 text-xs text-slate-500">
+                Used in comments, activity, and member lists.
+              </p>
+            </dd>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              *ngIf="!editingDisplayName"
+              type="button"
+              (click)="onEditDisplayName()"
+              class="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
+              Edit
+            </button>
+            <div *ngIf="editingDisplayName" class="flex gap-2">
+              <button
+                type="button"
+                (click)="onCancelDisplayName()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="onSaveDisplayName()"
+                [disabled]="saving"
+                class="rounded-xl bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Avatar URL -->
+        <div class="flex items-start justify-between gap-4 py-3">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Avatar
+            </dt>
+            <dd class="mt-1 flex items-center gap-3">
+              <div
+                class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 overflow-hidden"
+              >
+                <ng-container *ngIf="profile.avatarUrl; else initialsFallback">
+                  <img
+                    [src]="profile.avatarUrl!"
+                    alt="Avatar"
+                    class="h-8 w-8 object-cover"
+                  />
+                </ng-container>
+                <ng-template #initialsFallback>
+                  {{ profile.displayName[0] || profile.name[0] || '?' }}
+                </ng-template>
+              </div>
+              <span class="text-sm text-slate-900">
+                {{ profile.avatarUrl ? 'Custom image' : 'Initials' }}
+              </span>
+            </dd>
+            <dd *ngIf="editingAvatarUrl" class="mt-2">
+              <input
+                type="url"
+                [(ngModel)]="avatarUrlDraft"
+                placeholder="https://example.com/avatar.png"
+                class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+              />
+              <p class="mt-1 text-xs text-slate-500">
+                Leave empty to use your initials.
+              </p>
+            </dd>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              *ngIf="!editingAvatarUrl"
+              type="button"
+              (click)="onEditAvatarUrl()"
+              class="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
+              Edit
+            </button>
+            <div *ngIf="editingAvatarUrl" class="flex gap-2">
+              <button
+                type="button"
+                (click)="onCancelAvatarUrl()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="onSaveAvatarUrl()"
+                [disabled]="saving"
+                class="rounded-xl bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Time zone -->
+        <div class="flex items-start justify-between gap-4 py-3">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Time zone
+            </dt>
+            <dd class="mt-1 text-sm text-slate-900" *ngIf="!editingTimeZone">
+              {{ profile.timeZone }}
+            </dd>
+            <dd *ngIf="editingTimeZone" class="mt-2">
+              <select
+                [(ngModel)]="timeZoneDraft"
+                class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+              >
+                <option *ngFor="let tz of timeZones" [value]="tz">
+                  {{ tz }}
+                </option>
+              </select>
+              <p class="mt-1 text-xs text-slate-500">
+                Used to display due dates and activity in your local time.
+              </p>
+            </dd>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              *ngIf="!editingTimeZone"
+              type="button"
+              (click)="onEditTimeZone()"
+              class="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
+              Edit
+            </button>
+            <div *ngIf="editingTimeZone" class="flex gap-2">
+              <button
+                type="button"
+                (click)="onCancelTimeZone()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                (click)="onSaveTimeZone()"
+                [disabled]="saving"
+                class="rounded-xl bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Email (read-only; Auth0) -->
+        <div class="flex items-start justify-between gap-4 py-3">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Email (Auth0)
+            </dt>
+            <dd class="mt-1 text-sm text-slate-900">
+              {{ profile.email }}
+            </dd>
+            <dd class="mt-1 text-xs text-slate-500">
+              Managed by Auth0. To change this, you will be redirected to the Auth0 account page.
+            </dd>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="onChangeEmailAuth0()"
+              class="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
+              Change via Auth0
+            </button>
+          </div>
+        </div>
+
+        <!-- Password (Auth0) -->
+        <div class="flex items-start justify-between gap-4 py-3">
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Password (Auth0)
+            </dt>
+            <dd class="mt-1 text-sm text-slate-900">
+              ••••••••
+            </dd>
+            <dd class="mt-1 text-xs text-slate-500">
+              Password changes are handled by Auth0.
+            </dd>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="onChangePasswordAuth0()"
+              class="text-xs font-semibold text-slate-700 hover:text-slate-900"
+            >
+              Change via Auth0
+            </button>
+          </div>
+        </div>
+      </dl>
+
+      <div class="mt-4 flex justify-between text-xs text-slate-400">
+        <span>
+          Last updated:
+          {{ profile.updatedAt | date: 'medium' }}
+        </span>
+      </div>
+    </ng-container>
+  </div>
+</div>
