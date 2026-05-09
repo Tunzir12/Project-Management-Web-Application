@@ -4,6 +4,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { Project } from '../../../models/project.model';
 import { Task, TaskStatus } from '../../../models/task.model';
 import { TaskForm } from '../../../features/tasks/task-form/task-form';
+import { ProjectMember, ProjectRole } from '../../../models/user.model';
 
 @Component({
   selector: 'app-project-detail',
@@ -11,10 +12,13 @@ import { TaskForm } from '../../../features/tasks/task-form/task-form';
   imports: [CommonModule, DatePipe, RouterLink, TaskForm],
   templateUrl: './project-detail.html',
 })
+
 export class ProjectDetail {
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
+  currentUserProjectRole: ProjectRole = 'manager'; // For demo purposes
   private allProjects = signal<Project[]>([
     {
       id: 'p1',
@@ -47,6 +51,32 @@ export class ProjectDetail {
       memberCount: 4,
       createdAt: '2026-04-28T12:00:00.000Z',
       createdBy: 'user456',
+      members: [
+      {
+        id: 'user456',
+        email: 'owner@example.com',
+        displayName: 'Owner',
+        role: 'manager',
+      },
+      {
+        id: 'user789',
+        email: 'moderator@example.com',
+        displayName: 'Moderator',
+        role: 'moderator',
+      },
+      {
+        id: 'user101',
+        email: 'member1@example.com',
+        displayName: 'Member One',
+        role: 'member',
+      },
+      {
+        id: 'user102',
+        email: 'member2@example.com',
+        displayName: 'Member Two',
+        role: 'member',
+      },
+    ],
     },
   ]);
 
@@ -92,11 +122,15 @@ export class ProjectDetail {
     this.tasks.update((existing) => [newTask, ...existing]);
   }
 
+  handleTaskCancelled(): void {
+    this.showTaskForm.set(false);
+  }
+
   goBack(): void {
-    this.router.navigate(['/projects']);
+      this.router.navigate(['/projects']);
   }
 
   editProject(): void {
-    this.router.navigate(['/projects', this.projectId, 'edit']);
+      this.router.navigate(['/projects', this.projectId, 'edit']);
   }
 }

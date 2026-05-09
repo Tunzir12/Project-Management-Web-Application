@@ -1,3 +1,5 @@
+import { ProjectMember } from './user.model';
+
 export type ProjectType = 'personal' | 'collaborative';
 
 export type ProjectStatus = 'not-started' | 'in-progress' | 'completed' | 'on-hold' | 'archived';
@@ -16,4 +18,5 @@ export interface Project {
   createdAt: string;
   createdBy: string;
   status: ProjectStatus;
+  members?: ProjectMember[];
 }

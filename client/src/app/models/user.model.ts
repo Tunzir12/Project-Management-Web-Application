@@ -19,3 +19,12 @@ export interface LoginPayload {
   email: string;
   password: string;
 }
+
+export type ProjectRole = 'manager' | 'moderator' | 'member';
+
+export interface ProjectMember {
+  id: string;           // internal user id
+  email: string;
+  displayName: string;
+  role: ProjectRole;
+}

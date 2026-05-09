@@ -181,9 +181,11 @@
         @if (showTaskForm()) {
           <div class="mt-4">
             <app-task-form
-              [projectId]="projectId"
-              (cancelled)="toggleTaskForm()"
+              [projectId]="p.id"
+              [members]="p.members ?? []"
+              [currentRole]="currentUserProjectRole"
               (submitted)="handleTaskCreated($event)"
+              (cancelled)="handleTaskCancelled()"
             ></app-task-form>
           </div>
         }

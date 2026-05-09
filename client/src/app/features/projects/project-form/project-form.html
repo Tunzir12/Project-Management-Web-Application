@@ -92,6 +92,92 @@
             <option value="collaborative">Collaborative</option>
           </select>
         </div>
+        <!-- Collaborative members section -->
+        <div *ngIf="isCollaborative" class="mt-6 space-y-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Project members
+          </h3>
+
+          <!-- Add member mini-form -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 sm:px-4 sm:py-3">
+            <div class="grid gap-3 sm:grid-cols-[2fr,1fr,auto] sm:items-end">
+              <div>
+                <label class="mb-1 block text-xs font-medium text-slate-700">
+                  Member email
+                </label>
+                <input
+                  type="email"
+                  [formControl]="memberEmail"
+                  placeholder="user@example.com"
+                  class="block w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                />
+                <p
+                  *ngIf="memberEmail.touched && memberEmail.invalid"
+                  class="mt-1 text-xs text-red-600"
+                >
+                  <span *ngIf="memberEmail.errors?.['required']">
+                    Email is required.
+                  </span>
+                  <span *ngIf="memberEmail.errors?.['email']">
+                    Enter a valid email address.
+                  </span>
+                </p>
+              </div>
+
+              <div>
+                <label class="mb-1 block text-xs font-medium text-slate-700">
+                  Role
+                </label>
+                <select
+                  [formControl]="memberRole"
+                  class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                >
+                  <option value="manager">Manager</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="member">Member</option>
+                </select>
+              </div>
+
+              <div class="flex justify-end sm:justify-start">
+                <button
+                  type="button"
+                  (click)="addMember()"
+                  class="mt-5 inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Member list -->
+          <div *ngIf="membersDraft().length > 0" class="space-y-2">
+            <div
+              *ngFor="let member of membersDraft()"
+              class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+            >
+              <div>
+                <p class="font-medium text-slate-900">
+                  {{ member.displayName }}
+                </p>
+                <p class="text-xs text-slate-500">
+                  {{ member.email }} · {{ member.role | titlecase }}
+                </p>
+              </div>
+              <button
+                type="button"
+                (click)="removeMember(member)"
+                class="text-xs font-semibold text-slate-500 hover:text-red-600"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="membersDraft().length === 0" class="text-xs text-slate-500">
+            No members added yet. Add yourself and your teammates by email.
+          </div>
+        </div>
 
         <div>
           <label class="mb-2 block text-sm font-medium text-slate-700">
