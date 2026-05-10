@@ -2,6 +2,7 @@ import { Component, EventEmitter, Output, Input, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule,Validators} from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { TaskStatus } from '../../../models/task.model';
+import { ProjectMember, ProjectRole } from '../../../models/user.model';
 
 @Component({
   selector: 'app-task-form',
@@ -9,8 +10,12 @@ import { TaskStatus } from '../../../models/task.model';
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './task-form.html',
 })
+
 export class TaskForm {
   @Input() projectId!: string;
+  @Input() members: ProjectMember[] = [];
+  @Input() currentRole: ProjectRole = 'member';
+
   @Output() cancelled = new EventEmitter<void>();
   @Output() submitted = new EventEmitter<{
     projectId: string;
@@ -37,6 +42,33 @@ export class TaskForm {
 
   get f() {
     return this.form.controls;
+  }
+
+  get isManager(): boolean {
+    return this.currentRole === 'manager';
+  }
+
+  get isModerator(): boolean {
+    return this.currentRole === 'moderator';
+  }
+
+  get isMemberOnly(): boolean {
+    return this.currentRole === 'member';
+  }
+
+  get canEditTaskFields(): boolean {
+    // managers and moderators can edit full task fields
+    return this.isManager || this.isModerator;
+  }
+
+  get canAssignMembers(): boolean {
+    // managers and moderators can assign members to tasks
+    return this.isManager || this.isModerator;
+  }
+
+  get canLogHoursAndStatus(): boolean {
+    // everyone can change hours/status; members are limited to this
+    return true;
   }
 
   onCancel(): void {
