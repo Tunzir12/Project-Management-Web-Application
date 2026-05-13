@@ -1,0 +1,46 @@
+import { pgTable, text, integer, boolean, timestamp, pgEnum } from 'drizzle-orm/pg-core'
+
+export const projectTypeEnum = pgEnum('project_type', ['personal', 'collaborative'])
+export const projectStatusEnum = pgEnum('project_status', ['not-started', 'in-progress', 'on-hold', 'completed'])
+export const taskStatusEnum = pgEnum('task_status', ['not started', 'pending', 'started', 'completed'])
+export const memberRoleEnum = pgEnum('member_role', ['manager', 'moderator', 'member'])
+
+export const users = pgTable('users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  name: text('name').notNull(),
+  avatarUrl: text('avatar_url'),
+  timeZone: text('time_zone').default('Europe/Stockholm'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const projects = pgTable('projects', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  type: projectTypeEnum('type').notNull(),
+  status: projectStatusEnum('status').notNull().default('not-started'),
+  plannedHours: integer('planned_hours'),
+  createdBy: text('created_by').notNull().references(() => users.id),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const projectMembers = pgTable('project_members', {
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  role: memberRoleEnum('role').notNull().default('member'),
+  assignedHours: integer('assigned_hours'),
+})
+
+export const tasks = pgTable('tasks', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description').default(''),
+  status: taskStatusEnum('status').notNull().default('not started'),
+  workedHours: integer('worked_hours').notNull().default(0),
+  endDate: text('end_date'),
+  assignedMemberId: text('assigned_member_id').references(() => users.id),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})

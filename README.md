@@ -135,11 +135,12 @@ The main dashboard shows the logged-in user's activity across all projects:
 - Tailwind CSS or Angular Material — UI styling
 
 **Backend (Node.js / Express)**
-- Express — HTTP routing and middleware
-- Prisma — database ORM
+- Express/Hono — HTTP routing and middleware
+
+- Prisma/Drizzle — database ORM
 - bcrypt — password hashing
 - jsonwebtoken — JWT authentication
-- zod or joi — request validation
+- zod — request validation
 - date-fns — date formatting and weekly report generation
 
 ---
