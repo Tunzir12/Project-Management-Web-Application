@@ -1,107 +1,54 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Component, OnInit, inject, signal, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Project } from '../../../models/project.model';
 import { Task, TaskStatus } from '../../../models/task.model';
 import { TaskForm } from '../../../features/tasks/task-form/task-form';
-import { ProjectMember, ProjectRole } from '../../../models/user.model';
+import { ProjectRole } from '../../../models/user.model';
+import { ProjectApi } from '../../../services/project-api';
 
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, TaskForm],
+  imports: [CommonModule, DatePipe, TaskForm],
   templateUrl: './project-detail.html',
 })
-export class ProjectDetail {
+export class ProjectDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-
-  // For now: current user is manager in this project
-  currentUserProjectRole: ProjectRole = 'manager';
-
-  // Demo data; later replace with ProjectApi
-  private allProjects = signal<Project[]>([
-    {
-      id: 'p1',
-      name: 'Personal Productivity Planner',
-      description:
-        'A personal planning project for organizing weekly work, tasks, and reporting flow.',
-      type: 'personal',
-      status: 'in-progress' as any,
-      progress: 45,
-      totalTasks: 10,
-      completedTasks: 4,
-      workedHours: 16,
-      plannedHours: 32,
-      memberCount: 1,
-      createdAt: '2026-05-01T10:00:00.000Z',
-      createdBy: 'user123',
-      members: [],
-    },
-    {
-      id: 'p2',
-      name: 'Collaborative Course Project',
-      description:
-        'A collaborative course project with tasks, worked hours, and weekly reporting.',
-      type: 'collaborative',
-      status: 'in-progress' as any,
-      progress: 62,
-      totalTasks: 16,
-      completedTasks: 10,
-      workedHours: 54,
-      plannedHours: 80,
-      memberCount: 4,
-      createdAt: '2026-04-28T12:00:00.000Z',
-      createdBy: 'user456',
-      members: [
-        {
-          id: 'user456',
-          email: 'owner@example.com',
-          displayName: 'Owner',
-          role: 'manager',
-        },
-        {
-          id: 'user789',
-          email: 'moderator@example.com',
-          displayName: 'Moderator',
-          role: 'moderator',
-        },
-        {
-          id: 'user101',
-          email: 'member1@example.com',
-          displayName: 'Member One',
-          role: 'member',
-        },
-        {
-          id: 'user102',
-          email: 'member2@example.com',
-          displayName: 'Member Two',
-          role: 'member',
-        },
-      ],
-    },
-  ]);
+  private projectApi = inject(ProjectApi);
+  private cdr = inject(ChangeDetectorRef);
 
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
-  readonly project = computed(() =>
-    this.allProjects().find((p) => p.id === this.projectId),
-  );
+  project = signal<Project | null>(null);
+  loading = signal(true);
+  currentUserProjectRole: ProjectRole = 'manager';
 
-  // Temporary task list for UI; later replace with TasksApi
   tasks = signal<Task[]>([]);
-
   showTaskForm = signal(false);
+  showAddMemberForm = signal(false);
+  newMemberEmail = signal('');
+  newMemberRole = signal<ProjectRole>('member');
+
+  ngOnInit(): void {
+    this.projectApi.getById(this.projectId).subscribe({
+      next: (data) => {
+        this.project.set(data);
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.project.set(null);
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      }
+    });
+  }
 
   get filteredTasks(): Task[] {
     return this.tasks().filter((t) => t.projectId === this.projectId);
   }
-
-  // --- Quick actions: add member ---
-
-  showAddMemberForm = signal(false);
-  newMemberEmail = signal('');
-  newMemberRole = signal<ProjectRole>('member');
 
   get canManageMembers(): boolean {
     return (
@@ -111,61 +58,40 @@ export class ProjectDetail {
   }
 
   toggleTaskForm(): void {
-    this.showTaskForm.update((current) => !current);
+    this.showTaskForm.update((v) => !v);
   }
 
   toggleAddMemberForm(): void {
-    if (!this.canManageMembers) {
-      return;
-    }
-    this.showAddMemberForm.update((current) => !current);
+    if (!this.canManageMembers) return;
+    this.showAddMemberForm.update((v) => !v);
   }
 
   addMemberToProject(): void {
-    if (!this.canManageMembers) {
-      return;
-    }
+    if (!this.canManageMembers) return;
 
     const email = this.newMemberEmail().trim().toLowerCase();
     const role = this.newMemberRole();
 
-    if (!email) {
-      return;
-    }
+    if (!email) return;
 
-    this.allProjects.update((projects) =>
-      projects.map((p) => {
-        if (p.id !== this.projectId) return p;
-
-        const existingMembers: ProjectMember[] = p.members ?? [];
-
-        if (existingMembers.some((m) => m.email.toLowerCase() === email)) {
-          return p;
-        }
-
-        const newMember: ProjectMember = {
-          id: `temp-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-          email,
-          displayName: email,
-          role,
-        };
-
-        const updatedMembers = [...existingMembers, newMember];
-
-        return {
-          ...p,
-          members: updatedMembers,
-          memberCount: updatedMembers.length,
-        };
-      }),
-    );
-
-    this.newMemberEmail.set('');
-    this.newMemberRole.set('member');
-    this.showAddMemberForm.set(false);
+    this.projectApi.addMember(this.projectId, email, role).subscribe({
+      next: () => {
+        // Reload project to get updated members
+        this.projectApi.getById(this.projectId).subscribe({
+          next: (data) => {
+            this.project.set(data);
+            this.cdr.detectChanges();
+          }
+        });
+        this.newMemberEmail.set('');
+        this.newMemberRole.set('member');
+        this.showAddMemberForm.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to add member:', err);
+      }
+    });
   }
-
-  // --- Task handling ---
 
   handleTaskCreated(task: {
     projectId: string;
@@ -187,7 +113,6 @@ export class ProjectDetail {
       status: task.status,
       assignedMemberId: task.assignedMemberId,
     };
-
     this.tasks.update((existing) => [newTask, ...existing]);
     this.showTaskForm.set(false);
   }
@@ -195,8 +120,6 @@ export class ProjectDetail {
   handleTaskCancelled(): void {
     this.showTaskForm.set(false);
   }
-
-  // --- Navigation ---
 
   goBack(): void {
     this.router.navigate(['/projects']);

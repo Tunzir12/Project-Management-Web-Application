@@ -17,8 +17,10 @@ app.use('*', cors({
 }))
 
 // Routes
+app.get('/test', (c) => c.json({ ok: true }))
 app.route('/api/users', usersRouter)
 app.route('/api/projects', projectsRouter)
+console.log('projects route mounted')
 
 // Global error handler
 app.onError(errorHandler)

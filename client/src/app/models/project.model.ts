@@ -9,14 +9,15 @@ export interface Project {
   name: string;
   description: string;
   type: ProjectType;
-  progress: number;
-  totalTasks: number;
-  completedTasks?: number;
-  plannedHours?: number;
-  workedHours?: number;
-  memberCount?: number;
+  status: ProjectStatus;
   createdAt: string;
   createdBy: string;
-  status: ProjectStatus;
+  plannedHours?: number | null;
+  progress?: number;
+  totalTasks?: number;
+  completedTasks?: number;
+  workedHours?: number;
+  memberCount?: number;
   members?: ProjectMember[];
+  role?: string;
 }
