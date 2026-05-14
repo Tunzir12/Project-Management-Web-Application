@@ -1,51 +1,39 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProjectCard } from '../../../shared/components/project-card/project-card';
 import { Project } from '../../../models/project.model';
+import { ProjectApi } from '../../../services/project-api';
 
 @Component({
   selector: 'app-projects-list',
   standalone: true,
-  imports: [RouterLink,ProjectCard],
+  imports: [RouterLink, ProjectCard],
   templateUrl: './project-list.html',
 })
-export class ProjectList {
-  readonly today = new Date();
+export class ProjectList implements OnInit {
+  private projectApi = inject(ProjectApi);
+  private cdr = inject(ChangeDetectorRef);
 
-  projects: Project[] = [
-    {
-      id: 'p1',
-      name: 'Personal Productivity Planner',
-      description: 'A personal planning project for organizing weekly work, tasks, and reporting flow.',
-      type: 'personal',
-      status: 'in-progress',
-      progress: 45,
-      totalTasks: 10,
-      completedTasks: 4,
-      workedHours: 16,
-      plannedHours: 32,
-      memberCount: 1,
-      createdAt: '2026-05-01T10:00:00.000Z',
-      createdBy: 'user123',
-    },
-    {
-      id: 'p2',
-      name: 'Collaborative Course Project',
-      description: 'A collaborative project for building the course application with task assignment and activity tracking.',
-      type: 'collaborative',
-      status: 'in-progress',
-      progress: 62,
-      totalTasks: 16,
-      completedTasks: 10,
-      workedHours: 54,
-      plannedHours: 80,
-      memberCount: 4,
-      createdAt: '2026-04-28T12:00:00.000Z',
-      createdBy: 'user456',
-    },
-  ];
+  projects = signal<Project[]>([]);
+  loading = signal(true);
+  error = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.projectApi.getAll().subscribe({
+      next: (data) => {
+        this.projects.set(data);
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.error.set('Could not load projects. Please try again.');
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      }
+    });
+  }
 
   get hasProjects(): boolean {
-    return this.projects.length > 0;
+    return this.projects().length > 0;
   }
 }

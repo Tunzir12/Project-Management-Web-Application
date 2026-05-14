@@ -5,6 +5,7 @@ import 'dotenv/config'
 
 import { errorHandler } from './middleware/error'
 import { usersRouter } from './routes/user'
+import { projectsRouter } from './routes/projects'
 
 const app = new Hono()
 
@@ -17,6 +18,7 @@ app.use('*', cors({
 
 // Routes
 app.route('/api/users', usersRouter)
+app.route('/api/projects', projectsRouter)
 
 // Global error handler
 app.onError(errorHandler)

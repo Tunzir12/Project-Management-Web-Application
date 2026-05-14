@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProjectStatus, ProjectType } from '../../../models/project.model';
 import { ProjectRole, ProjectMember } from '../../../models/user.model';
+import { ProjectApi, CreateProjectDto } from '../../../services/project-api';
 
 @Component({
   selector: 'app-project-form',
@@ -16,7 +17,7 @@ export class ProjectForm {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-
+  private projectApi = inject(ProjectApi);
    submitting = signal(false);
 
 // Main project form
@@ -90,37 +91,36 @@ removeMember(member: ProjectMember): void {
   this.membersDraft.update((list) => list.filter((m) => m.id !== member.id));
 }
 
-  onSubmit(): void {
-    if (this.form.invalid || this.submitting()) {
-      this.form.markAllAsTouched();
-      return;
-    }
+onSubmit(): void {
+  if (this.form.invalid || this.submitting()) {
+    this.form.markAllAsTouched();
+    return;
+  }
 
-    this.submitting.set(true);
+  this.submitting.set(true);
 
-    const raw = this.form.getRawValue();
-    const nowIso = new Date().toISOString();
+  const raw = this.form.getRawValue();
 
-  const projectPayload = {
+  const payload: CreateProjectDto = {
     name: raw.name.trim(),
     description: raw.description.trim(),
     type: raw.type,
     plannedHours: raw.plannedHours,
     status: raw.status,
-    members:
-      raw.type === 'collaborative' ? this.membersDraft() : [],
-    // backend will set id, createdAt, createdBy, progress, etc.
+    members: raw.type === 'collaborative' ? this.membersDraft().map(m => ({
+      email: m.email,
+      role: m.role,
+    })) : [],
   };
 
-  const payload = {
-    project: projectPayload,
-  };
-
-  console.log('Create project with tasks:', payload);
-
-  setTimeout(() => {
-    this.submitting.set(false);
-    this.router.navigate(['/projects']);
-  }, 700);
-  }
+  this.projectApi.create(payload).subscribe({
+    next: () => {
+      this.submitting.set(false);
+      this.router.navigate(['/projects']);
+    },
+    error: () => {
+      this.submitting.set(false);
+    }
+  });
+}
 }
