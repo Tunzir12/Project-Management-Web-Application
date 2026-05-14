@@ -1,34 +1,19 @@
-import { Injectable } from '@angular/core';
-import { delay, Observable, of, throwError } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { UserProfile } from '../models/profile.model';
-// later you can inject HttpClient
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileApi {
-  // In-memory mock for now
-  private mockProfile: UserProfile = {
-    id: 'user123',
-    name: 'Maliha Tunzira',
-    displayName: 'Maliha',
-    email: 'maliha@example.com',
-    avatarUrl: null,
-    timeZone: 'Europe/Stockholm',
-    updatedAt: new Date().toISOString(),
-  };
+  private http = inject(HttpClient);
+  private base = `${environment.apiUrl}/api/users`;
 
   loadProfile(): Observable<UserProfile> {
-    return of(this.mockProfile).pipe(delay(300));
+    return this.http.get<UserProfile>(`${this.base}/me`);
   }
 
   updateProfile(patch: Partial<UserProfile>): Observable<UserProfile> {
-    if (!patch) {
-      return throwError(() => new Error('Invalid profile update'));
-    }
-    this.mockProfile = {
-      ...this.mockProfile,
-      ...patch,
-      updatedAt: new Date().toISOString(),
-    };
-    return of(this.mockProfile).pipe(delay(500));
+    return this.http.patch<UserProfile>(`${this.base}/me`, patch);
   }
 }

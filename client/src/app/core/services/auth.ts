@@ -1,6 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { AuthService as Auth0Service } from '@auth0/auth0-angular';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { filter, switchMap, take } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
 
 export interface AppAuthUser {
   sub?: string;
@@ -11,15 +14,12 @@ export interface AppAuthUser {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  readonly isLoading$: Observable<boolean>;
-  readonly isAuthenticated$: Observable<boolean>;
-  readonly user$: Observable<AppAuthUser | null | undefined>;
+  private auth0 = inject(Auth0Service);
+  private http = inject(HttpClient);
 
-  constructor(private auth0: Auth0Service) {
-    this.isLoading$ = this.auth0.isLoading$;
-    this.isAuthenticated$ = this.auth0.isAuthenticated$;
-    this.user$ = this.auth0.user$ as Observable<AppAuthUser | null | undefined>;
-  }
+  readonly isLoading$: Observable<boolean> = this.auth0.isLoading$;
+  readonly isAuthenticated$: Observable<boolean> = this.auth0.isAuthenticated$;
+  readonly user$: Observable<AppAuthUser | null | undefined> = this.auth0.user$ as Observable<AppAuthUser | null | undefined>;
 
   login(email?: string | null, target: string = '/dashboard'): void {
     this.auth0.loginWithRedirect({
@@ -50,5 +50,21 @@ export class AuthService {
 
   getAccessToken(): Observable<string> {
     return this.auth0.getAccessTokenSilently();
+  }
+
+  // Calling after login to create/update user in the database
+  syncUser(): Observable<any> {
+    return this.auth0.user$.pipe(
+      filter(user => !!user),
+      take(1),
+      switchMap(user => {
+        return this.http.post(`${environment.apiUrl}/api/users/sync`, {
+          email: user!.email,
+          displayName: user!.name ?? user!.email,
+          name: user!.name ?? user!.email,
+          avatarUrl: user!.picture ?? null,
+        })
+      })
+    )
   }
 }

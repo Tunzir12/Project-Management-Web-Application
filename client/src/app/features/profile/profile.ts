@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProfileApi } from '../../services/profile-api';
@@ -10,8 +10,10 @@ import { UserProfile } from '../../models/profile.model';
   imports: [CommonModule, FormsModule],
   templateUrl: './profile.html',
 })
+
 export class Profile implements OnInit {
   private profileApi = inject(ProfileApi);
+  private cdr = inject(ChangeDetectorRef);
 
   loading = true;
   saving = false;
@@ -44,23 +46,27 @@ export class Profile implements OnInit {
     this.loadProfile();
   }
 
-  private loadProfile(): void {
-    this.loading = true;
-    this.error = null;
-    this.success = null;
+private loadProfile(): void {
+  this.loading = true;
+  this.error = null;
+  this.success = null;
 
-    this.profileApi.loadProfile().subscribe({
-      next: (profile) => {
-        this.profile = profile;
-        this.resetDraftsFromProfile();
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'Could not load profile. Please try again.';
-        this.loading = false;
-      },
-    });
-  }
+  this.profileApi.loadProfile().subscribe({
+    next: (profile) => {
+      console.log('Profile received:', profile);
+      this.profile = profile;
+      this.resetDraftsFromProfile();
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+    error: (err) => {
+      console.error('Profile load error:', err);
+      this.error = 'Could not load profile. Please try again.';
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+  });
+}
 
   private resetDraftsFromProfile(): void {
     if (!this.profile) return;
