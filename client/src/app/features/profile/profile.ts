@@ -185,10 +185,12 @@ private loadProfile(): void {
         this.saving = false;
         this.success = 'Profile updated successfully.';
         onDone();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.saving = false;
         this.error = 'Could not save changes. Please try again.';
+        this.cdr.detectChanges();
       },
     });
   }
