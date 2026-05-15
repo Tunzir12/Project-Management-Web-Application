@@ -6,6 +6,7 @@ import { Task, TaskStatus } from '../../../models/task.model';
 import { TaskForm } from '../../../features/tasks/task-form/task-form';
 import { ProjectRole } from '../../../models/user.model';
 import { ProjectApi } from '../../../services/project-api';
+import { TaskApi, CreateTaskDto } from '../../../services/task-api';
 
 @Component({
   selector: 'app-project-detail',
@@ -17,15 +18,16 @@ export class ProjectDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private projectApi = inject(ProjectApi);
+  private taskApi = inject(TaskApi);
   private cdr = inject(ChangeDetectorRef);
 
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
   project = signal<Project | null>(null);
+  tasks = signal<Task[]>([]);
   loading = signal(true);
   currentUserProjectRole: ProjectRole = 'manager';
 
-  tasks = signal<Task[]>([]);
   showTaskForm = signal(false);
   showAddMemberForm = signal(false);
   newMemberEmail = signal('');
@@ -44,10 +46,18 @@ export class ProjectDetail implements OnInit {
         this.cdr.detectChanges();
       }
     });
+
+    this.taskApi.getTasks(this.projectId).subscribe({
+      next: (data) => {
+        this.tasks.set(data);
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Failed to load tasks:', err)
+    });
   }
 
   get filteredTasks(): Task[] {
-    return this.tasks().filter((t) => t.projectId === this.projectId);
+    return this.tasks();
   }
 
   get canManageMembers(): boolean {
@@ -71,12 +81,10 @@ export class ProjectDetail implements OnInit {
 
     const email = this.newMemberEmail().trim().toLowerCase();
     const role = this.newMemberRole();
-
     if (!email) return;
 
     this.projectApi.addMember(this.projectId, email, role).subscribe({
       next: () => {
-        // Reload project to get updated members
         this.projectApi.getById(this.projectId).subscribe({
           next: (data) => {
             this.project.set(data);
@@ -87,9 +95,7 @@ export class ProjectDetail implements OnInit {
         this.newMemberRole.set('member');
         this.showAddMemberForm.set(false);
       },
-      error: (err) => {
-        console.error('Failed to add member:', err);
-      }
+      error: (err) => console.error('Failed to add member:', err)
     });
   }
 
@@ -102,19 +108,23 @@ export class ProjectDetail implements OnInit {
     status: TaskStatus;
     assignedMemberId: string | null;
   }): void {
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      projectId: task.projectId,
+    const payload: CreateTaskDto = {
       title: task.title,
       description: task.description,
-      createdAt: new Date().toISOString(),
-      endDate: task.endDate,
+      endDate: task.endDate ?? null,
       workedHours: task.workedHours,
       status: task.status,
-      assignedMemberId: task.assignedMemberId,
+      assignedMemberId: task.assignedMemberId || null,
     };
-    this.tasks.update((existing) => [newTask, ...existing]);
-    this.showTaskForm.set(false);
+
+    this.taskApi.createTask(this.projectId, payload).subscribe({
+      next: (newTask) => {
+        this.tasks.update((existing) => [newTask, ...existing]);
+        this.showTaskForm.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Failed to create task:', err)
+    });
   }
 
   handleTaskCancelled(): void {
