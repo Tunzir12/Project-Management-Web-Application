@@ -12,7 +12,7 @@ export class ProjectCard {
   @Input({ required: true }) project!: Project;
 
   get progressWidth(): string {
-    return `${Math.max(0, Math.min(100, this.project.progress))}%`;
+    return `${Math.max(0, Math.min(100, this.project.progress ?? 0))}%`;
   }
 
   get typeLabel(): string {

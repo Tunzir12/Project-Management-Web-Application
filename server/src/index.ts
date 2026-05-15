@@ -5,6 +5,10 @@ import 'dotenv/config'
 
 import { errorHandler } from './middleware/error'
 import { usersRouter } from './routes/user'
+import { projectsRouter } from './routes/projects'
+import { tasksRouter } from './routes/tasks'
+
+
 
 const app = new Hono()
 
@@ -16,7 +20,11 @@ app.use('*', cors({
 }))
 
 // Routes
+app.get('/test', (c) => c.json({ ok: true }))
 app.route('/api/users', usersRouter)
+app.route('/api/projects', projectsRouter)
+app.route('/api/projects', tasksRouter)
+console.log('projects route mounted')
 
 // Global error handler
 app.onError(errorHandler)

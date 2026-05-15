@@ -1,4 +1,5 @@
 import { pgTable, text, integer, boolean, timestamp, pgEnum } from 'drizzle-orm/pg-core'
+import { relations } from 'drizzle-orm'
 
 export const projectTypeEnum = pgEnum('project_type', ['personal', 'collaborative'])
 export const projectStatusEnum = pgEnum('project_status', ['not-started', 'in-progress', 'on-hold', 'completed'])
@@ -44,3 +45,30 @@ export const tasks = pgTable('tasks', {
   assignedMemberId: text('assigned_member_id').references(() => users.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
+
+export const usersRelations = relations(users, ({ many }) => ({
+  projectMembers: many(projectMembers),
+}))
+
+export const projectsRelations = relations(projects, ({ many }) => ({
+  members: many(projectMembers),
+  tasks: many(tasks),
+}))
+
+export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectMembers.projectId],
+    references: [projects.id],
+  }),
+  user: one(users, {
+    fields: [projectMembers.userId],
+    references: [users.id],
+  }),
+}))
+
+export const tasksRelations = relations(tasks, ({ one }) => ({
+  project: one(projects, {
+    fields: [tasks.projectId],
+    references: [projects.id],
+  }),
+}))

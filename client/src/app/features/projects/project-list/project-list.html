@@ -19,7 +19,7 @@
 
   @if (hasProjects) {
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      @for (project of projects; track project.id) {
+      @for (project of projects(); track project.id) {
         <app-project-card [project]="project"></app-project-card>
       }
     </div>
