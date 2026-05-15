@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { eq, and } from 'drizzle-orm'
 import { db } from '../db/client'
-import { projects, projectMembers, users } from '../db/schema'
+import { projects, projectMembers, users, tasks } from '../db/schema'
 import { requireAuth } from '../middleware/auth'
 
 const router = new Hono()
@@ -16,16 +16,33 @@ router.get('/', requireAuth, async (c) => {
     with: { project: true },
   })
 
-  const result = memberships.map(m => ({
-    id: m.project.id,
-    name: m.project.name,
-    description: m.project.description,
-    type: m.project.type,
-    status: m.project.status,
-    plannedHours: m.project.plannedHours,
-    createdBy: m.project.createdBy,
-    createdAt: m.project.createdAt,
-    role: m.role,
+  const result = await Promise.all(memberships.map(async m => {
+    const allMembers = await db.query.projectMembers.findMany({
+      where: eq(projectMembers.projectId, m.project.id),
+    })
+
+    const allTasks = await db.query.tasks.findMany({
+      where: eq(tasks.projectId, m.project.id),
+    })
+
+    const completedTasks = allTasks.filter(t => t.status === 'completed').length
+    const workedHours = allTasks.reduce((sum, t) => sum + (t.workedHours ?? 0), 0)
+
+    return {
+      id: m.project.id,
+      name: m.project.name,
+      description: m.project.description,
+      type: m.project.type,
+      status: m.project.status,
+      plannedHours: m.project.plannedHours,
+      createdBy: m.project.createdBy,
+      createdAt: m.project.createdAt,
+      role: m.role,
+      memberCount: allMembers.length,
+      totalTasks: allTasks.length,
+      completedTasks,
+      workedHours,
+    }
   }))
 
   return c.json(result)
@@ -100,6 +117,13 @@ router.get('/:id', requireAuth, async (c) => {
     with: { user: true }
   })
 
+  const allTasks = await db.query.tasks.findMany({
+    where: eq(tasks.projectId, projectId),
+  })
+
+  const completedTasks = allTasks.filter(t => t.status === 'completed').length
+  const workedHours = allTasks.reduce((sum, t) => sum + (t.workedHours ?? 0), 0)
+
   return c.json({
     id: project!.id,
     name: project!.name,
@@ -109,6 +133,10 @@ router.get('/:id', requireAuth, async (c) => {
     plannedHours: project!.plannedHours,
     createdBy: project!.createdBy,
     createdAt: project!.createdAt,
+    memberCount: members.length,
+    totalTasks: allTasks.length,
+    completedTasks,
+    workedHours,
     members,
   })
 })

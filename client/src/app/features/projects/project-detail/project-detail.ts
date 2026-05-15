@@ -4,7 +4,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { Project } from '../../../models/project.model';
 import { Task, TaskStatus } from '../../../models/task.model';
 import { TaskForm } from '../../../features/tasks/task-form/task-form';
-import { ProjectRole } from '../../../models/user.model';
+import { ProjectRole, ProjectMember } from '../../../models/user.model';
 import { ProjectApi } from '../../../services/project-api';
 import { TaskApi, CreateTaskDto } from '../../../services/task-api';
 
@@ -14,6 +14,7 @@ import { TaskApi, CreateTaskDto } from '../../../services/task-api';
   imports: [CommonModule, DatePipe, TaskForm],
   templateUrl: './project-detail.html',
 })
+
 export class ProjectDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -58,6 +59,18 @@ export class ProjectDetail implements OnInit {
 
   get filteredTasks(): Task[] {
     return this.tasks();
+  }
+
+  get projectMembers(): ProjectMember[] {
+    const p = this.project();
+    if (!p?.members) return [];
+
+    return (p.members as any[]).map(m => ({
+      id: m.userId,
+      email: m.user?.email ?? '',
+      displayName: m.user?.displayName ?? m.user?.email ?? 'Unknown',
+      role: m.role,
+    }));
   }
 
   get canManageMembers(): boolean {
@@ -138,4 +151,5 @@ export class ProjectDetail implements OnInit {
   editProject(): void {
     this.router.navigate(['/projects', this.projectId, 'edit']);
   }
+  
 }

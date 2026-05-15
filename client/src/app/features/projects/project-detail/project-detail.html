@@ -99,7 +99,7 @@
             @if (showTaskForm()) {
               <app-task-form
                 [projectId]="p.id"
-                [members]="p.members ?? []"
+                [members]="projectMembers"
                 [currentRole]="currentUserProjectRole"
                 (submitted)="handleTaskCreated($event)"
                 (cancelled)="handleTaskCancelled()"
