@@ -57,8 +57,8 @@ export const routes: Routes = [
           {
             path: ':projectId/edit',
             loadComponent: () =>
-              import('./features/projects/project-form/project-form')
-                .then(m => m.ProjectForm),
+              import('./features/projects/project-edit/project-edit')
+                .then(m => m.ProjectEdit),
           },
           {
             path: ':projectId/activity',

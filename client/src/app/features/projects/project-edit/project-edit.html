@@ -1,0 +1,134 @@
+<section class="mx-auto max-w-4xl space-y-6">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <p class="text-sm font-medium text-slate-500">Projects</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+        Edit project
+      </h1>
+      <p class="mt-2 text-sm text-slate-600">
+        Update your project details.
+      </p>
+    </div>
+    
+     <a [routerLink]="['/projects', projectId]"
+      class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+    >
+      Back to project
+    </a>
+  </header>
+
+  @if (loading()) {
+    <p class="text-sm text-slate-500">Loading...</p>
+  } @else {
+    @if (error()) {
+      <div class="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        {{ error() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6" novalidate>
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div class="grid gap-6 sm:grid-cols-2">
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-sm font-medium text-slate-700">
+              Project name
+            </label>
+            <input
+              type="text"
+              formControlName="name"
+              placeholder="Enter project name"
+              class="block w-full rounded-xl border bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-4"
+              [class.border-slate-300]="!(f.name.touched && f.name.invalid)"
+              [class.focus:border-sky-500]="!(f.name.touched && f.name.invalid)"
+              [class.focus:ring-sky-100]="!(f.name.touched && f.name.invalid)"
+              [class.border-red-400]="f.name.touched && f.name.invalid"
+              [class.focus:border-red-500]="f.name.touched && f.name.invalid"
+              [class.focus:ring-red-100]="f.name.touched && f.name.invalid"
+            />
+            @if (f.name.touched && f.name.errors) {
+              <p class="mt-2 text-sm text-red-600">
+                @if (f.name.errors['required']) { <span>Project name is required.</span> }
+                @if (f.name.errors['minlength']) { <span>At least 3 characters.</span> }
+                @if (f.name.errors['maxlength']) { <span>Cannot exceed 100 characters.</span> }
+              </p>
+            }
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-sm font-medium text-slate-700">
+              Description
+            </label>
+            <textarea
+              rows="4"
+              formControlName="description"
+              placeholder="Describe the purpose and scope of this project"
+              class="block w-full rounded-xl border bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-4"
+              [class.border-slate-300]="!(f.description.touched && f.description.invalid)"
+              [class.focus:border-sky-500]="!(f.description.touched && f.description.invalid)"
+              [class.focus:ring-sky-100]="!(f.description.touched && f.description.invalid)"
+              [class.border-red-400]="f.description.touched && f.description.invalid"
+              [class.focus:border-red-500]="f.description.touched && f.description.invalid"
+              [class.focus:ring-red-100]="f.description.touched && f.description.invalid"
+            ></textarea>
+            @if (f.description.touched && f.description.errors) {
+              <p class="mt-2 text-sm text-red-600">
+                @if (f.description.errors['required']) { <span>Description is required.</span> }
+                @if (f.description.errors['minlength']) { <span>At least 10 characters.</span> }
+              </p>
+            }
+          </div>
+
+          <div>
+            <label class="mb-2 block text-sm font-medium text-slate-700">
+              Status
+            </label>
+            <select
+              formControlName="status"
+              class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            >
+              <option value="not-started">Not started</option>
+              <option value="in-progress">In progress</option>
+              <option value="on-hold">On hold</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-2 block text-sm font-medium text-slate-700">
+              Planned hours (optional)
+            </label>
+            <input
+              type="number"
+              min="0"
+              formControlName="plannedHours"
+              placeholder="e.g. 80"
+              class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            />
+          </div>
+
+        </div>
+      </section>
+
+      <div class="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+        <a 
+          [routerLink]="['/projects', projectId]"
+          class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          @if (!submitting()) {
+            <span>Save changes</span>
+          } @else {
+            <span>Saving...</span>
+          }
+        </button>
+      </div>
+    </form>
+  }
+</section>

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { AuthService as Auth0Service } from '@auth0/auth0-angular';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -13,6 +13,7 @@ export interface AppAuthUser {
 }
 
 @Injectable({ providedIn: 'root' })
+
 export class AuthService {
   private auth0 = inject(Auth0Service);
   private http = inject(HttpClient);
@@ -20,6 +21,9 @@ export class AuthService {
   readonly isLoading$: Observable<boolean> = this.auth0.isLoading$;
   readonly isAuthenticated$: Observable<boolean> = this.auth0.isAuthenticated$;
   readonly user$: Observable<AppAuthUser | null | undefined> = this.auth0.user$ as Observable<AppAuthUser | null | undefined>;
+
+  // Storing the Auth0 user ID after login to use for API calls
+  currentUserId = signal<string | null>(null);
 
   login(email?: string | null, target: string = '/dashboard'): void {
     this.auth0.loginWithRedirect({

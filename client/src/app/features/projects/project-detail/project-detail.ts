@@ -8,6 +8,7 @@ import { TaskView } from '../../tasks/task-view/task-view';
 import { ProjectRole, ProjectMember } from '../../../models/user.model';
 import { ProjectApi } from '../../../services/project-api';
 import { TaskApi, CreateTaskDto } from '../../../services/task-api';
+import { AuthService } from '../../../core/services/auth';
 
 interface TaskEditDraft {
   title: string;
@@ -24,12 +25,14 @@ interface TaskEditDraft {
   imports: [CommonModule, DatePipe, TaskForm, TaskView],
   templateUrl: './project-detail.html',
 })
+
 export class ProjectDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private projectApi = inject(ProjectApi);
   private taskApi = inject(TaskApi);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
 
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
@@ -56,6 +59,14 @@ export class ProjectDetail implements OnInit {
     this.projectApi.getById(this.projectId).subscribe({
       next: (data) => {
         this.project.set(data);
+          // Find current user's role in this project
+        const currentUserId = this.authService.currentUserId();
+        const membership = (data.members as any[])?.find(
+          m => m.userId === currentUserId
+        );
+        if (membership) {
+          this.currentUserProjectRole = membership.role;
+        }
         this.loading.set(false);
         this.cdr.detectChanges();
       },
