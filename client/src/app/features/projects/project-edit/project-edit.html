@@ -1,0 +1,213 @@
+<section class="mx-auto max-w-4xl space-y-6">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <p class="text-sm font-medium text-slate-500">Projects</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Edit project</h1>
+      <p class="mt-2 text-sm text-slate-600">Update your project details and manage members.</p>
+    </div>
+    
+    <a [routerLink]="['/projects', projectId]"
+      class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+    >
+      Back to project
+    </a>
+  </header>
+
+  @if (loading()) {
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">
+      Loading project...
+    </div>
+  } @else {
+
+    @if (error()) {
+      <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-sm">
+        {{ error() }}
+      </div>
+    }
+
+    @if (success()) {
+      <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 shadow-sm">
+        {{ success() }}
+      </div>
+    }
+
+    <!-- Project details form -->
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-6" novalidate>
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Project details</h2>
+        <div class="grid gap-6 sm:grid-cols-2">
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-sm font-medium text-slate-700">Project name</label>
+            <input
+              type="text"
+              formControlName="name"
+              class="block w-full rounded-xl border bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:ring-4"
+              [class.border-slate-300]="!(f.name.touched && f.name.invalid)"
+              [class.focus:border-sky-500]="!(f.name.touched && f.name.invalid)"
+              [class.focus:ring-sky-100]="!(f.name.touched && f.name.invalid)"
+              [class.border-red-400]="f.name.touched && f.name.invalid"
+              [class.focus:border-red-500]="f.name.touched && f.name.invalid"
+              [class.focus:ring-red-100]="f.name.touched && f.name.invalid"
+            />
+            @if (f.name.touched && f.name.errors) {
+              <p class="mt-2 text-sm text-red-600">
+                @if (f.name.errors['required']) { <span>Project name is required.</span> }
+                @if (f.name.errors['minlength']) { <span>At least 3 characters.</span> }
+                @if (f.name.errors['maxlength']) { <span>Cannot exceed 100 characters.</span> }
+              </p>
+            }
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="mb-2 block text-sm font-medium text-slate-700">Description</label>
+            <textarea
+              rows="4"
+              formControlName="description"
+              class="block w-full rounded-xl border bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:ring-4"
+              [class.border-slate-300]="!(f.description.touched && f.description.invalid)"
+              [class.focus:border-sky-500]="!(f.description.touched && f.description.invalid)"
+              [class.focus:ring-sky-100]="!(f.description.touched && f.description.invalid)"
+              [class.border-red-400]="f.description.touched && f.description.invalid"
+              [class.focus:border-red-500]="f.description.touched && f.description.invalid"
+              [class.focus:ring-red-100]="f.description.touched && f.description.invalid"
+            ></textarea>
+            @if (f.description.touched && f.description.errors) {
+              <p class="mt-2 text-sm text-red-600">
+                @if (f.description.errors['required']) { <span>Description is required.</span> }
+                @if (f.description.errors['minlength']) { <span>At least 10 characters.</span> }
+              </p>
+            }
+          </div>
+
+          <div>
+            <label class="mb-2 block text-sm font-medium text-slate-700">Status</label>
+            <select
+              formControlName="status"
+              class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            >
+              <option value="not-started">Not started</option>
+              <option value="in-progress">In progress</option>
+              <option value="on-hold">On hold</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-2 block text-sm font-medium text-slate-700">Planned hours (optional)</label>
+            <input
+              type="number"
+              min="0"
+              formControlName="plannedHours"
+              placeholder="e.g. 80"
+              class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            />
+          </div>
+
+        </div>
+      </section>
+
+      <div class="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+        
+        <a  [routerLink]="['/projects', projectId]"
+          class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          @if (!submitting()) { <span>Save changes</span> } @else { <span>Saving...</span> }
+        </button>
+      </div>
+    </form>
+
+    <!-- Members section — only shown for managers -->
+    @if (isManager()) {
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Members</h2>
+          <button
+            type="button"
+            (click)="showAddMember.set(!showAddMember())"
+            class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+          >
+            Add member
+          </button>
+        </div>
+
+        @if (showAddMember()) {
+          <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            @if (addMemberError()) {
+              <p class="text-xs text-red-600">{{ addMemberError() }}</p>
+            }
+            <div class="grid gap-3 sm:grid-cols-[2fr,1fr,auto] sm:items-end">
+              <div>
+                <label class="mb-1 block text-xs font-medium text-slate-700">Email</label>
+                <input
+                  type="email"
+                  [value]="newMemberEmail()"
+                  (input)="newMemberEmail.set($any($event.target).value)"
+                  placeholder="user@example.com"
+                  class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-medium text-slate-700">Role</label>
+                <select
+                  [value]="newMemberRole()"
+                  (change)="newMemberRole.set($any($event.target).value)"
+                  class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                >
+                  <option value="manager">Manager</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="member">Member</option>
+                </select>
+              </div>
+              <div class="flex justify-end sm:justify-start">
+                <button
+                  type="button"
+                  (click)="addMember()"
+                  class="mt-5 inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="mt-4 space-y-2">
+          @for (member of members(); track member.userId) {
+            <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <div>
+                <p class="text-sm font-medium text-slate-900">{{ member.displayName }}</p>
+                <p class="text-xs text-slate-500">{{ member.email }}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <select
+                  [value]="member.role"
+                  (change)="changeRole(member.userId, $any($event.target).value)"
+                  class="rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+                >
+                  <option value="manager">Manager</option>
+                  <option value="moderator">Moderator</option>
+                  <option value="member">Member</option>
+                </select>
+                <button
+                  type="button"
+                  (click)="removeMember(member.userId)"
+                  class="text-xs font-semibold text-red-400 hover:text-red-600"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+</section>
