@@ -119,29 +119,31 @@ The main dashboard shows the logged-in user's activity across all projects:
 
 | Layer | Technology |
 |---|---|
-| Frontend | Angular with TypeScript |
-| Backend | Node.js with Express |
+| Frontend | Angular 21 + TypeScript |
+| Backend | Node.js + Hono |
 | Database | PostgreSQL |
-| ORM | Prisma |
-| Authentication | Auth0 |
+| ORM | Drizzle ORM |
+| Authentication | Auth0 JWT |
 
 ### Libraries and Tools
 
 **Frontend (Angular)**
 - Angular Router — page and route navigation
-- Reactive Forms — login, registration, project, and task forms
 - HttpClient — API communication
-- Chart.js or ngx-charts — dashboard analytics charts
-- Tailwind CSS or Angular Material — UI styling
+- @auth0/auth0-angular — Auth0 integration
+- Chart.js + ng2-charts — dashboard analytics
+- Tailwind CSS — styling
+- Vitest — unit testing
 
-**Backend (Node.js / Express)**
-- Express/Hono — HTTP routing and middleware
-
-- Prisma/Drizzle — database ORM
-- bcrypt — password hashing
-- jsonwebtoken — JWT authentication
+**Backend (Node.js)**
+- Hono — HTTP routing and middleware
+- Drizzle ORM — database access
+- Drizzle Kit — schema generation and migrations
+- jose — JWT verification
 - zod — request validation
-- date-fns — date formatting and weekly report generation
+- dotenv — environment configuration
+- postgres — PostgreSQL client
+- tsx / TypeScript — build and runtime
 
 ---
 
@@ -189,19 +191,4 @@ The main dashboard shows the logged-in user's activity across all projects:
 - Important actions appear automatically in the activity timeline.
 - Weekly reports are visible in the project overview.
 - Collaborative users receive notifications for assignments and comments.
----
-
-
-## Milestones
-
-| Milestone | Week |
-|---|---|
-| Project setup and planning complete | 15 |
-| Authentication complete | 16 |
-| Projects and tasks complete | 17-18 |
-| Collaboration and activity timeline complete | 19 |
-| Notifications and project overview complete | 20 |
-| Dashboard complete | 21 |
-| Final deployed version ready | 22 |
-
 ---

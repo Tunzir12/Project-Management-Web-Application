@@ -1,20 +1,29 @@
 import { Component, OnInit, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Project } from '../../../models/project.model';
+import { Project, ProjectStatus } from '../../../models/project.model';
 import { Task, TaskStatus } from '../../../models/task.model';
 import { TaskForm } from '../../../features/tasks/task-form/task-form';
+import { TaskView } from '../../tasks/task-view/task-view';
 import { ProjectRole, ProjectMember } from '../../../models/user.model';
 import { ProjectApi } from '../../../services/project-api';
 import { TaskApi, CreateTaskDto } from '../../../services/task-api';
 
+interface TaskEditDraft {
+  title: string;
+  description: string;
+  status: TaskStatus;
+  workedHours: number;
+  endDate: string | null;
+  assignedMemberId: string | null;
+}
+
 @Component({
   selector: 'app-project-detail',
   standalone: true,
-  imports: [CommonModule, DatePipe, TaskForm],
+  imports: [CommonModule, DatePipe, TaskForm, TaskView],
   templateUrl: './project-detail.html',
 })
-
 export class ProjectDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -32,7 +41,16 @@ export class ProjectDetail implements OnInit {
   showTaskForm = signal(false);
   showAddMemberForm = signal(false);
   newMemberEmail = signal('');
-  newMemberRole = signal<ProjectRole>('member');
+  newMemberRole = signal('member');
+  updatingStatus = signal(false);
+
+  readonly projectStatuses: { value: ProjectStatus; label: string }[] = [
+    { value: 'not-started', label: 'Not started' },
+    { value: 'in-progress', label: 'In progress' },
+    { value: 'on-hold', label: 'On hold' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'archived', label: 'Archived' },
+  ];
 
   ngOnInit(): void {
     this.projectApi.getById(this.projectId).subscribe({
@@ -61,10 +79,19 @@ export class ProjectDetail implements OnInit {
     return this.tasks();
   }
 
+  get canManageMembers(): boolean {
+    return this.currentUserProjectRole === 'manager' ||
+      this.currentUserProjectRole === 'moderator';
+  }
+
+  get canManageTasks(): boolean {
+    return this.currentUserProjectRole === 'manager' ||
+      this.currentUserProjectRole === 'moderator';
+  }
+
   get projectMembers(): ProjectMember[] {
     const p = this.project();
     if (!p?.members) return [];
-
     return (p.members as any[]).map(m => ({
       id: m.userId,
       email: m.user?.email ?? '',
@@ -73,15 +100,92 @@ export class ProjectDetail implements OnInit {
     }));
   }
 
-  get canManageMembers(): boolean {
-    return (
-      this.currentUserProjectRole === 'manager' ||
-      this.currentUserProjectRole === 'moderator'
-    );
+  updateProjectStatus(status: ProjectStatus): void {
+    if (!this.canManageMembers) return;
+
+    this.updatingStatus.set(true);
+
+    this.projectApi.update(this.projectId, { status }).subscribe({
+      next: (updated) => {
+        this.project.update(p => p ? { ...p, status: updated.status } : p);
+        this.updatingStatus.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to update status:', err);
+        this.updatingStatus.set(false);
+      }
+    });
+  }
+
+  handleTaskSaved(event: { taskId: string; draft: TaskEditDraft }): void {
+    const patch: Partial<TaskEditDraft> = {
+      description: event.draft.description,
+      status: event.draft.status,
+      workedHours: event.draft.workedHours,
+    };
+
+    if (this.canManageTasks) {
+      patch.title = event.draft.title;
+      patch.endDate = event.draft.endDate;
+      patch.assignedMemberId = event.draft.assignedMemberId;
+    }
+
+    this.taskApi.updateTask(this.projectId, event.taskId, patch).subscribe({
+      next: (updated) => {
+        this.tasks.update(existing =>
+          existing.map(t => t.id === event.taskId ? updated : t)
+        );
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Failed to update task:', err)
+    });
+  }
+
+  deleteTask(taskId: string): void {
+    this.taskApi.deleteTask(this.projectId, taskId).subscribe({
+      next: () => {
+        this.tasks.update(existing => existing.filter(t => t.id !== taskId));
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Failed to delete task:', err)
+    });
   }
 
   toggleTaskForm(): void {
     this.showTaskForm.update((v) => !v);
+  }
+
+  handleTaskCreated(task: {
+    projectId: string;
+    title: string;
+    description: string;
+    endDate: string | null;
+    workedHours: number;
+    status: TaskStatus;
+    assignedMemberId: string | null;
+  }): void {
+    const payload: CreateTaskDto = {
+      title: task.title,
+      description: task.description,
+      endDate: task.endDate,
+      workedHours: task.workedHours,
+      status: task.status,
+      assignedMemberId: task.assignedMemberId || null,
+    };
+
+    this.taskApi.createTask(this.projectId, payload).subscribe({
+      next: (newTask) => {
+        this.tasks.update((existing) => [newTask, ...existing]);
+        this.showTaskForm.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Failed to create task:', err)
+    });
+  }
+
+  handleTaskCancelled(): void {
+    this.showTaskForm.set(false);
   }
 
   toggleAddMemberForm(): void {
@@ -112,38 +216,6 @@ export class ProjectDetail implements OnInit {
     });
   }
 
-  handleTaskCreated(task: {
-    projectId: string;
-    title: string;
-    description: string;
-    endDate: string | null;
-    workedHours: number;
-    status: TaskStatus;
-    assignedMemberId: string | null;
-  }): void {
-    const payload: CreateTaskDto = {
-      title: task.title,
-      description: task.description,
-      endDate: task.endDate ?? null,
-      workedHours: task.workedHours,
-      status: task.status,
-      assignedMemberId: task.assignedMemberId || null,
-    };
-
-    this.taskApi.createTask(this.projectId, payload).subscribe({
-      next: (newTask) => {
-        this.tasks.update((existing) => [newTask, ...existing]);
-        this.showTaskForm.set(false);
-        this.cdr.detectChanges();
-      },
-      error: (err) => console.error('Failed to create task:', err)
-    });
-  }
-
-  handleTaskCancelled(): void {
-    this.showTaskForm.set(false);
-  }
-
   goBack(): void {
     this.router.navigate(['/projects']);
   }
@@ -151,5 +223,4 @@ export class ProjectDetail implements OnInit {
   editProject(): void {
     this.router.navigate(['/projects', this.projectId, 'edit']);
   }
-  
 }
