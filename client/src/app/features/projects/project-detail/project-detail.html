@@ -59,7 +59,7 @@
 
           <!-- Stats -->
           <section class="grid gap-4 sm:grid-cols-3">
-           <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tasks</p>
               <p class="mt-2 text-2xl font-semibold text-slate-900">
                 {{ (p.completedTasks ?? 0) }}/{{ (p.totalTasks ?? 0) }}
@@ -108,30 +108,19 @@
 
             @if (filteredTasks.length === 0) {
               <p class="mt-2 text-xs text-slate-500">
-                No tasks yet. Use “Add task” to create the first task for this
+                No tasks yet. Use "Add task" to create the first task for this
                 project.
               </p>
             } @else {
               <div class="space-y-2">
                 @for (task of filteredTasks; track task.id) {
-                  <article
-                    class="rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm"
-                  >
-                    <div class="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 class="font-semibold text-slate-900">
-                          {{ task.title }}
-                        </h3>
-                        <p class="mt-1 text-xs text-slate-600">
-                          {{ task.description }}
-                        </p>
-                        <p class="mt-1 text-[11px] text-slate-400">
-                          Status: {{ task.status }} ·
-                          Created {{ task.createdAt | date: 'short' }}
-                        </p>
-                      </div>
-                    </div>
-                  </article>
+                  <app-task-view
+                    [task]="task"
+                    [canManage]="canManageTasks"
+                    [members]="projectMembers"
+                    (saved)="handleTaskSaved($event)"
+                    (deleted)="deleteTask($event)"
+                  ></app-task-view>
                 }
               </div>
             }
@@ -149,7 +138,6 @@
             </h3>
 
             <div class="mt-3 space-y-2">
-              <!-- Edit project -->
               <button
                 type="button"
                 (click)="editProject()"
@@ -158,7 +146,6 @@
                 Edit project
               </button>
 
-              <!-- Add / manage members -->
               <button
                 type="button"
                 (click)="toggleAddMemberForm()"
@@ -171,9 +158,7 @@
 
             @if (showAddMemberForm()) {
               <div class="mt-3 space-y-2 rounded-xl bg-slate-50 p-3">
-                <label
-                  class="mb-1 block text-xs font-medium text-slate-700"
-                >
+                <label class="mb-1 block text-xs font-medium text-slate-700">
                   Member email
                 </label>
                 <input
@@ -184,9 +169,7 @@
                   class="block w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
                 />
 
-                <label
-                  class="mb-1 mt-2 block text-xs font-medium text-slate-700"
-                >
+                <label class="mb-1 mt-2 block text-xs font-medium text-slate-700">
                   Role
                 </label>
                 <select
@@ -218,8 +201,6 @@
               </div>
             }
           </section>
-
-          <!-- to add more sidebar sections here, e.g. activity summary -->
         </aside>
       </div>
     }
