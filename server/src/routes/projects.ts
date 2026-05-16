@@ -219,3 +219,70 @@ router.post('/:id/members', requireAuth, zValidator('json', z.object({
 
 console.log('projects router loaded')
 export { router as projectsRouter }
+
+// DELETE /api/projects/:id/members/:userId — remove a member
+router.delete('/:id/members/:userId', requireAuth, async (c) => {
+  const currentUserId = c.get('userId')
+  const projectId = c.req.param('id')
+  const targetUserId = c.req.param('userId')
+
+  // Only managers can remove members
+  const membership = await db.query.projectMembers.findFirst({
+    where: and(
+      eq(projectMembers.projectId, projectId),
+      eq(projectMembers.userId, currentUserId)
+    )
+  })
+
+  if (!membership || membership.role !== 'manager') {
+    return c.json({ error: 'Not authorized' }, 403)
+  }
+
+  // Cannot remove yourself
+  if (targetUserId === currentUserId) {
+    return c.json({ error: 'Cannot remove yourself from the project' }, 400)
+  }
+
+  await db.delete(projectMembers).where(
+    and(
+      eq(projectMembers.projectId, projectId),
+      eq(projectMembers.userId, targetUserId)
+    )
+  )
+
+  return c.json({ success: true })
+})
+
+// PATCH /api/projects/:id/members/:userId — change a member's role
+router.patch('/:id/members/:userId', requireAuth, zValidator('json', z.object({
+  role: z.enum(['manager', 'moderator', 'member']),
+})), async (c) => {
+  const currentUserId = c.get('userId')
+  const projectId = c.req.param('id')
+  const targetUserId = c.req.param('userId')
+  const body = c.req.valid('json')
+
+  // Only managers can change roles
+  const membership = await db.query.projectMembers.findFirst({
+    where: and(
+      eq(projectMembers.projectId, projectId),
+      eq(projectMembers.userId, currentUserId)
+    )
+  })
+
+  if (!membership || membership.role !== 'manager') {
+    return c.json({ error: 'Not authorized' }, 403)
+  }
+
+  const [updated] = await db.update(projectMembers)
+    .set({ role: body.role })
+    .where(
+      and(
+        eq(projectMembers.projectId, projectId),
+        eq(projectMembers.userId, targetUserId)
+      )
+    )
+    .returning()
+
+  return c.json(updated)
+})
