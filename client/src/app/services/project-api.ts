@@ -45,4 +45,8 @@ export class ProjectApi {
   updateMemberRole(projectId: string, userId: string, role: string): Observable<any> {
     return this.http.patch(`${this.base}/${projectId}/members/${userId}`, { role });
   }
+
+  deleteProject(projectId: string): Observable<any> {
+  return this.http.delete(`${this.base}/${projectId}`);
+}
 }
