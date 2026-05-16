@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Project } from '../../../models/project.model';
+import { Project, ProjectStatus } from '../../../models/project.model';
 import { Task, TaskStatus } from '../../../models/task.model';
 import { TaskForm } from '../../../features/tasks/task-form/task-form';
 import { TaskView } from '../../tasks/task-view/task-view';
@@ -42,6 +42,15 @@ export class ProjectDetail implements OnInit {
   showAddMemberForm = signal(false);
   newMemberEmail = signal('');
   newMemberRole = signal('member');
+  updatingStatus = signal(false);
+
+  readonly projectStatuses: { value: ProjectStatus; label: string }[] = [
+    { value: 'not-started', label: 'Not started' },
+    { value: 'in-progress', label: 'In progress' },
+    { value: 'on-hold', label: 'On hold' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'archived', label: 'Archived' },
+  ];
 
   ngOnInit(): void {
     this.projectApi.getById(this.projectId).subscribe({
@@ -89,6 +98,24 @@ export class ProjectDetail implements OnInit {
       displayName: m.user?.displayName ?? m.user?.email ?? 'Unknown',
       role: m.role,
     }));
+  }
+
+  updateProjectStatus(status: ProjectStatus): void {
+    if (!this.canManageMembers) return;
+
+    this.updatingStatus.set(true);
+
+    this.projectApi.update(this.projectId, { status }).subscribe({
+      next: (updated) => {
+        this.project.update(p => p ? { ...p, status: updated.status } : p);
+        this.updatingStatus.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to update status:', err);
+        this.updatingStatus.set(false);
+      }
+    });
   }
 
   handleTaskSaved(event: { taskId: string; draft: TaskEditDraft }): void {
