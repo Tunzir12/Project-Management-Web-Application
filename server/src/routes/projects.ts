@@ -5,6 +5,7 @@ import { eq, and } from 'drizzle-orm'
 import { db } from '../db/client'
 import { projects, projectMembers, users, tasks } from '../db/schema'
 import { requireAuth } from '../middleware/auth'
+import { emitEvent } from '../services/event'
 
 
 const router = new Hono()
@@ -97,6 +98,16 @@ router.post('/', requireAuth, zValidator('json', z.object({
       }
     }
   }
+
+  // Get user display name
+  const creator = await db.query.users.findFirst({
+    where: eq(users.id, userId)
+  })
+
+  await emitEvent('project.created', project.id, userId, {
+    displayName: creator?.displayName ?? 'Someone',
+    projectName: project.name,
+  })
 
   return c.json(project, 201)
 })
@@ -192,6 +203,11 @@ router.post('/:id/members', requireAuth, zValidator('json', z.object({
   await db.insert(projectMembers).values({
     projectId,
     userId: targetUser.id,
+    role: body.role,
+  })
+
+  await emitEvent('member.added', projectId, userId, {
+    displayName: targetUser.displayName,
     role: body.role,
   })
 
