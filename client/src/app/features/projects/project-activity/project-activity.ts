@@ -12,7 +12,9 @@ import { filter, take } from 'rxjs/operators';
   imports: [CommonModule, DatePipe, FormsModule],
   templateUrl: './project-activity.html',
 })
+
 export class ProjectActivity implements OnInit {
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private activityApi = inject(ActivityApi);
