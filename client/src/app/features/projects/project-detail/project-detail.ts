@@ -234,4 +234,8 @@ export class ProjectDetail implements OnInit {
   editProject(): void {
     this.router.navigate(['/projects', this.projectId, 'edit']);
   }
+
+  goToActivity(): void {
+    this.router.navigate(['/projects', this.projectId, 'activity']);
+  }
 }

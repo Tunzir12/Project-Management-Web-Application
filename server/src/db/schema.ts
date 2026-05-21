@@ -72,3 +72,60 @@ export const tasksRelations = relations(tasks, ({ one }) => ({
     references: [projects.id],
   }),
 }))
+
+export const activityPosts = pgTable('activity_posts', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  type: text('type').notNull(),
+  message: text('message').notNull(),
+  createdBy: text('created_by').references(() => users.id),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const comments = pgTable('comments', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  postId: text('post_id').notNull().references(() => activityPosts.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id),
+  content: text('content').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const likes = pgTable('likes', {
+  postId: text('post_id').notNull().references(() => activityPosts.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => users.id),
+})
+
+export const activityPostsRelations = relations(activityPosts, ({ one, many }) => ({
+  project: one(projects, {
+    fields: [activityPosts.projectId],
+    references: [projects.id],
+  }),
+  createdByUser: one(users, {
+    fields: [activityPosts.createdBy],
+    references: [users.id],
+  }),
+  comments: many(comments),
+  likes: many(likes),
+}))
+
+export const commentsRelations = relations(comments, ({ one }) => ({
+  post: one(activityPosts, {
+    fields: [comments.postId],
+    references: [activityPosts.id],
+  }),
+  user: one(users, {
+    fields: [comments.userId],
+    references: [users.id],
+  }),
+}))
+
+export const likesRelations = relations(likes, ({ one }) => ({
+  post: one(activityPosts, {
+    fields: [likes.postId],
+    references: [activityPosts.id],
+  }),
+  user: one(users, {
+    fields: [likes.userId],
+    references: [users.id],
+  }),
+}))

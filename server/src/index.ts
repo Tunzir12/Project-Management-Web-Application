@@ -7,7 +7,7 @@ import { errorHandler } from './middleware/error'
 import { usersRouter } from './routes/user'
 import { projectsRouter } from './routes/projects'
 import { tasksRouter } from './routes/tasks'
-
+import { activityRouter } from './routes/activity'
 
 
 const app = new Hono()
@@ -24,6 +24,7 @@ app.get('/test', (c) => c.json({ ok: true }))
 app.route('/api/users', usersRouter)
 app.route('/api/projects', projectsRouter)
 app.route('/api/projects', tasksRouter)
+app.route('/api/projects', activityRouter)
 console.log('projects route mounted')
 
 // Global error handler
