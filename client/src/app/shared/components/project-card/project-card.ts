@@ -8,11 +8,28 @@ import { Project } from '../../../models/project.model';
   imports: [RouterLink],
   templateUrl: './project-card.html',
 })
+
 export class ProjectCard {
+
   @Input({ required: true }) project!: Project;
 
   get progressWidth(): string {
-    return `${Math.max(0, Math.min(100, this.project.progress ?? 0))}%`;
+
+    const project = this.project;
+
+    if (!project) {
+      return '0%';
+    }
+
+    const completed = project.completedTasks ?? 0;
+    const total = project.totalTasks && project.totalTasks > 0
+        ? project.totalTasks
+        : 1;
+
+    const progress = (completed / total) * 100;
+    const clamped = Math.max(0, Math.min(100, progress));
+
+    return `${clamped}%`;
   }
 
   get typeLabel(): string {
