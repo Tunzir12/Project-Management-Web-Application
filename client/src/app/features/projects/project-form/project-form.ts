@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProjectStatus, ProjectType } from '../../../models/project.model';
 import { ProjectRole, ProjectMember } from '../../../models/user.model';
 import { ProjectApi, CreateProjectDto } from '../../../services/project-api';
@@ -9,7 +9,7 @@ import { ProjectApi, CreateProjectDto } from '../../../services/project-api';
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './project-form.html',
 })
 
