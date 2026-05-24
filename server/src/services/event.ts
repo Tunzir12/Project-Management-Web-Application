@@ -1,6 +1,7 @@
 import { db } from '../db/client'
 import { activityPosts, notifications, projectMembers } from '../db/schema'
-import { eq, ne } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
+import { pusher } from '../lib/pusher'
 
 export type EventType =
   | 'project.created'
@@ -76,4 +77,24 @@ export async function emitEvent(
   if (notificationsToInsert.length > 0) {
     await db.insert(notifications).values(notificationsToInsert)
   }
+
+  // Push real-time event to all clients on this project's channel
+  await pusher.trigger(`project-${projectId}`, type, {
+    message,
+    type,
+    projectId,
+    createdBy,
+    data,
+  })
+  console.log('Triggering Pusher for project:', projectId, 'event:', type)
+  // push notification update so badges refresh instantly
+  for (const member of members.filter(m => m.userId !== createdBy)) {
+    const safeUserId = member.userId.replace(/\|/g, '-')
+    await pusher.trigger(`user-${safeUserId}`, 'notification.new', {
+      message,
+      projectId,
+      link: notificationLink,
+    })
+  }
+  console.log('Pusher trigger success')
 }

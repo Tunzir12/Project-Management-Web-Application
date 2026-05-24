@@ -1,13 +1,13 @@
-import { Component, OnInit, inject, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivityApi, ActivityPost } from '../../../services/activity-api';
 import { AuthService } from '../../../core/services/auth';
-import { filter, take } from 'rxjs/operators';
-
+import { PusherService } from '../../../core/services/pusher-service';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
+import { filter, take } from 'rxjs/operators';
 
 @Component({
   selector: 'app-project-activity',
@@ -16,14 +16,15 @@ import { environment } from '../../../../environments/environment';
   templateUrl: './project-activity.html',
 })
 
-export class ProjectActivity implements OnInit {
-
+export class ProjectActivity implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private activityApi = inject(ActivityApi);
   private authService = inject(AuthService);
-  private cdr = inject(ChangeDetectorRef);
+  private pusherService = inject(PusherService);
   private http = inject(HttpClient);
+  private cdr = inject(ChangeDetectorRef);
+
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
   posts = signal<ActivityPost[]>([]);
@@ -36,17 +37,24 @@ export class ProjectActivity implements OnInit {
   showCommentBox: Record<string, boolean> = {};
 
   ngOnInit(): void {
-    // Wait for Auth0 user to be ready
+    // Wait for Auth0 user
     this.authService.user$.pipe(
       filter(user => !!user),
       take(1)
     ).subscribe(user => {
       this.currentUserId.set(user?.sub ?? null);
-      this.currentUserDisplayName.set(user?.name ?? user?.email ?? '?');
       this.authService.currentUserId.set(user?.sub ?? null);
-      this.cdr.detectChanges();
-    });
 
+      // Load display name from database
+      this.http.get<any>(`${environment.apiUrl}/api/users/me`).subscribe({
+        next: (profile) => {
+          this.currentUserDisplayName.set(profile.displayName ?? '?');
+          this.cdr.detectChanges();
+        }
+      });
+    })
+
+    // Load activity posts
     this.activityApi.getPosts(this.projectId).subscribe({
       next: (data) => {
         this.posts.set(data);
@@ -60,12 +68,36 @@ export class ProjectActivity implements OnInit {
       }
     });
 
-    this.http.get<any>(`${environment.apiUrl}/api/users/me`).subscribe({
-      next: (profile) => {
-        this.currentUserDisplayName.set(profile.displayName ?? '?');
-        this.cdr.detectChanges();
-      }
+    // Subscribe to Pusher project channel for real-time updates
+    const channel = this.pusherService.subscribeToProject(this.projectId);
+
+    // Listen for any new activity event and reload posts
+    const activityEvents = [
+      'task.created',
+      'task.assigned',
+      'task.status_changed',
+      'hours.logged',
+      'member.added',
+      'project.created',
+      'report.generated',
+      'comment.added',
+    ];
+
+    activityEvents.forEach(event => {
+      channel.bind(event, (pusherData: any) => {
+        if (pusherData.createdBy === this.currentUserId()) return;
+        this.activityApi.getPosts(this.projectId).subscribe({
+          next: (data) => {
+            this.posts.set(data);
+            this.cdr.detectChanges();
+          }
+        });
+      });
     });
+  }
+
+  ngOnDestroy(): void {
+    this.pusherService.unsubscribe(`project-${this.projectId}`);
   }
 
   toggleCommentBox(postId: string): void {
@@ -81,7 +113,6 @@ export class ProjectActivity implements OnInit {
 
     this.activityApi.addComment(this.projectId, postId, content).subscribe({
       next: (comment) => {
-        // Attach current user info since API doesn't return it
         const enrichedComment = {
           ...comment,
           user: {
