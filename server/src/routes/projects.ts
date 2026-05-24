@@ -201,7 +201,7 @@ router.post('/:id/reports/generate', requireAuth, async (c) => {
     return c.json({ error: 'Not authorized' }, 403)
   }
 
-  await generateReportsForProject(projectId)
+  await generateReportsForProject(projectId, userId)
 
   const reports = await db.query.weeklyReports.findMany({
     where: eq(weeklyReports.projectId, projectId),

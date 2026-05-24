@@ -11,6 +11,7 @@ import { activityRouter } from './routes/activity'
 
 import cron from 'node-cron'
 import { generateReportsForAllProjects } from './services/report'
+import { notificationsRouter } from './routes/notification'
 
 
 const app = new Hono()
@@ -28,6 +29,7 @@ app.route('/api/users', usersRouter)
 app.route('/api/projects', projectsRouter)
 app.route('/api/projects', tasksRouter)
 app.route('/api/projects', activityRouter)
+app.route('/api/notifications', notificationsRouter)
 console.log('projects route mounted')
 
 // Global error handler

@@ -1,6 +1,7 @@
 import { db } from '../db/client'
 import { projects, projectMembers, tasks, weeklyReports, users } from '../db/schema'
-import { eq, and, gte, lte } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
+import { emitEvent } from './event'
 
 function addDays(date: Date, days: number): Date {
   const result = new Date(date)
@@ -12,7 +13,10 @@ function formatDate(date: Date): string {
   return date.toISOString().split('T')[0]
 }
 
-export async function generateReportsForProject(projectId: string): Promise<void> {
+export async function generateReportsForProject(
+  projectId: string,
+  triggeredBy?: string // userId if manual, undefined if auto
+): Promise<void> {
   const project = await db.query.projects.findFirst({
     where: eq(projects.id, projectId),
   })
@@ -25,11 +29,8 @@ export async function generateReportsForProject(projectId: string): Promise<void
     (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24)
   )
 
-  // Need at least 7 days before first report
   if (daysSinceCreation < 7) return
 
-  // Only generate reports for fully completed weeks
-  // A week is complete when its end date (weekNumber * 7 days) has passed
   const totalCompletedWeeks = Math.floor(daysSinceCreation / 7)
 
   const existingReports = await db.query.weeklyReports.findMany({
@@ -44,10 +45,26 @@ export async function generateReportsForProject(projectId: string): Promise<void
     const weekStart = addDays(createdAt, (week - 1) * 7)
     const weekEnd = addDays(createdAt, week * 7 - 1)
 
-    // Only generate if week end date is in the past
     if (weekEnd > now) continue
 
     await generateWeekReport(projectId, week, weekStart, weekEnd)
+
+    // Get display name of the user who triggered it
+    let displayName = 'System'
+    if (triggeredBy) {
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, triggeredBy)
+      })
+      displayName = user?.displayName ?? 'Someone'
+    }
+
+    // Emit activity post and notifications
+    const actorId = triggeredBy ?? project.createdBy
+    await emitEvent('report.generated', projectId, actorId, {
+      weekNumber: week,
+      displayName,
+      manual: !!triggeredBy,
+    })
   }
 }
 
@@ -59,10 +76,7 @@ async function generateWeekReport(
 ): Promise<void> {
   const weekStartStr = formatDate(weekStart)
   const weekEndStr = formatDate(weekEnd)
-  const weekEndDateTime = new Date(weekEnd)
-  weekEndDateTime.setHours(23, 59, 59, 999)
 
-  // Get all members added up to end of week
   const allMembers = await db.query.projectMembers.findMany({
     where: eq(projectMembers.projectId, projectId),
     with: { user: true },
@@ -74,55 +88,50 @@ async function generateWeekReport(
     role: m.role,
   }))
 
-  // Get all tasks
   const allTasks = await db.query.tasks.findMany({
     where: eq(tasks.projectId, projectId),
   })
 
-  // Tasks completed during this week
-  const tasksCompleted = allTasks
-    .filter(t => t.status === 'completed')
-    .map(async t => {
-      const assignee = t.assignedMemberId
-        ? await db.query.users.findFirst({ where: eq(users.id, t.assignedMemberId) })
-        : null
-      return {
-        title: t.title,
-        assignedTo: assignee?.displayName ?? 'Unassigned',
-        assignedEmail: assignee?.email ?? '',
-      }
-    })
+  const tasksCompleted = await Promise.all(
+    allTasks
+      .filter(t => t.status === 'completed')
+      .map(async t => {
+        const assignee = t.assignedMemberId
+          ? await db.query.users.findFirst({ where: eq(users.id, t.assignedMemberId) })
+          : null
+        return {
+          title: t.title,
+          assignedTo: assignee?.displayName ?? 'Unassigned',
+          assignedEmail: assignee?.email ?? '',
+        }
+      })
+  )
 
-  const completedList = await Promise.all(tasksCompleted)
-
-  // Tasks overdue — end date passed and not completed
   const today = formatDate(weekEnd)
-  const tasksOverdue = allTasks
-    .filter(t =>
-      t.endDate &&
-      t.endDate <= today &&
-      t.status !== 'completed'
-    )
-    .map(async t => {
-      const assignee = t.assignedMemberId
-        ? await db.query.users.findFirst({ where: eq(users.id, t.assignedMemberId) })
-        : null
-      return {
-        title: t.title,
-        endDate: t.endDate,
-        assignedTo: assignee?.displayName ?? 'Unassigned',
-        assignedEmail: assignee?.email ?? '',
-      }
-    })
+  const tasksOverdue = await Promise.all(
+    allTasks
+      .filter(t => t.endDate && t.endDate <= today && t.status !== 'completed')
+      .map(async t => {
+        const assignee = t.assignedMemberId
+          ? await db.query.users.findFirst({ where: eq(users.id, t.assignedMemberId) })
+          : null
+        return {
+          title: t.title,
+          endDate: t.endDate,
+          assignedTo: assignee?.displayName ?? 'Unassigned',
+          assignedEmail: assignee?.email ?? '',
+        }
+      })
+  )
 
-  const overdueList = await Promise.all(tasksOverdue)
-
-  // Progress percentage
   const completedCount = allTasks.filter(t => t.status === 'completed').length
   const totalCount = allTasks.length
   const progressPercentage = totalCount > 0
     ? Math.round((completedCount / totalCount) * 100)
     : 0
+
+  // Name the report by the date it was generated
+  const generatedDate = formatDate(new Date())
 
   await db.insert(weeklyReports).values({
     projectId,
@@ -131,14 +140,14 @@ async function generateWeekReport(
     weekEnd: weekEndStr,
     progressPercentage,
     membersAdded: JSON.stringify(membersAdded),
-    tasksCompleted: JSON.stringify(completedList),
-    tasksOverdue: JSON.stringify(overdueList),
+    tasksCompleted: JSON.stringify(tasksCompleted),
+    tasksOverdue: JSON.stringify(tasksOverdue),
   })
 }
 
 export async function generateReportsForAllProjects(): Promise<void> {
   const allProjects = await db.query.projects.findMany()
   for (const project of allProjects) {
-    await generateReportsForProject(project.id)
+    await generateReportsForProject(project.id) // no userId = auto
   }
 }
