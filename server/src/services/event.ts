@@ -41,20 +41,20 @@ export async function emitEvent(
 ) {
   const message = messages[type](data)
 
-  // Create activity post
-  await db.insert(activityPosts).values({
-    projectId,
-    type,
-    message,
-    createdBy,
-  })
+  if (type !== 'comment.added') {
+    await db.insert(activityPosts).values({
+      projectId,
+      type,
+      message,
+      createdBy,
+    })
+  }
 
   // Get all project members except the one who triggered the event
   const members = await db.query.projectMembers.findMany({
     where: eq(projectMembers.projectId, projectId),
   })
 
-  // Send notification to all members except the actor
   const activityLink = `/projects/${projectId}/activity`
   const projectLink = `/projects/${projectId}`
 
