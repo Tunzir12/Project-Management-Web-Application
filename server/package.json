@@ -25,6 +25,7 @@
     "jose": "^6.2.3",
     "node-cron": "^4.2.1",
     "postgres": "^3.4.9",
+    "pusher": "^5.3.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {
