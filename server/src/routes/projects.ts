@@ -1,19 +1,16 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, desc } from 'drizzle-orm'
 import { db } from '../db/client'
-import { projects, projectMembers, users, tasks } from '../db/schema'
+import { projects, projectMembers, users, tasks, weeklyReports } from '../db/schema'
 import { requireAuth } from '../middleware/auth'
 import { emitEvent } from '../services/event'
-
+import { generateReportsForProject } from '../services/report'
 
 const router = new Hono()
 
-console.log('projects router loaded')
-export { router as projectsRouter }
-// GET    /
-
+// GET /
 router.get('/', requireAuth, async (c) => {
   const userId = c.get('userId')
 
@@ -54,7 +51,7 @@ router.get('/', requireAuth, async (c) => {
   return c.json(result)
 })
 
-// POST   /
+// POST /
 router.post('/', requireAuth, zValidator('json', z.object({
   name: z.string().min(3).max(100),
   description: z.string().min(10).max(500),
@@ -99,7 +96,6 @@ router.post('/', requireAuth, zValidator('json', z.object({
     }
   }
 
-  // Get user display name
   const creator = await db.query.users.findFirst({
     where: eq(users.id, userId)
   })
@@ -112,8 +108,7 @@ router.post('/', requireAuth, zValidator('json', z.object({
   return c.json(project, 201)
 })
 
-
-// GET    /:id
+// GET /:id
 router.get('/:id', requireAuth, async (c) => {
   const userId = c.get('userId')
   const projectId = c.req.param('id')
@@ -160,8 +155,70 @@ router.get('/:id', requireAuth, async (c) => {
   })
 })
 
+// GET /:id/reports — get all weekly reports for a project
+router.get('/:id/reports', requireAuth, async (c) => {
+  const userId = c.get('userId')
+  const projectId = c.req.param('id')
 
-//POST   /:id/members          ← members routes first
+  const membership = await db.query.projectMembers.findFirst({
+    where: and(
+      eq(projectMembers.projectId, projectId),
+      eq(projectMembers.userId, userId)
+    )
+  })
+
+  if (!membership) return c.json({ error: 'Not authorized' }, 403)
+
+  const reports = await db.query.weeklyReports.findMany({
+    where: eq(weeklyReports.projectId, projectId),
+    orderBy: [desc(weeklyReports.weekNumber)],
+  })
+
+  // Parse JSON fields
+  const parsed = reports.map(r => ({
+    ...r,
+    membersAdded: JSON.parse(r.membersAdded),
+    tasksCompleted: JSON.parse(r.tasksCompleted),
+    tasksOverdue: JSON.parse(r.tasksOverdue),
+  }))
+
+  return c.json(parsed)
+})
+
+// POST /:id/reports/generate — manually trigger report generation
+router.post('/:id/reports/generate', requireAuth, async (c) => {
+  const userId = c.get('userId')
+  const projectId = c.req.param('id')
+
+  const membership = await db.query.projectMembers.findFirst({
+    where: and(
+      eq(projectMembers.projectId, projectId),
+      eq(projectMembers.userId, userId)
+    )
+  })
+
+  if (!membership || membership.role === 'member') {
+    return c.json({ error: 'Not authorized' }, 403)
+  }
+
+  await generateReportsForProject(projectId)
+
+  const reports = await db.query.weeklyReports.findMany({
+    where: eq(weeklyReports.projectId, projectId),
+    orderBy: [desc(weeklyReports.weekNumber)],
+  })
+
+  const parsed = reports.map(r => ({
+    ...r,
+    membersAdded: JSON.parse(r.membersAdded),
+    tasksCompleted: JSON.parse(r.tasksCompleted),
+    tasksOverdue: JSON.parse(r.tasksOverdue),
+  }))
+
+  return c.json(parsed)
+})
+
+// POST /:id/members
 router.post('/:id/members', requireAuth, zValidator('json', z.object({
   email: z.string().email(),
   role: z.enum(['manager', 'moderator', 'member']),
@@ -214,9 +271,7 @@ router.post('/:id/members', requireAuth, zValidator('json', z.object({
   return c.json({ success: true })
 })
 
-//PATCH  /:id/members/:userId  ← members routes first
-
-
+// PATCH /:id/members/:userId
 router.patch('/:id/members/:userId', requireAuth, zValidator('json', z.object({
   role: z.enum(['manager', 'moderator', 'member']),
 })), async (c) => {
@@ -225,7 +280,6 @@ router.patch('/:id/members/:userId', requireAuth, zValidator('json', z.object({
   const targetUserId = c.req.param('userId')
   const body = c.req.valid('json')
 
-  // Only managers can change roles
   const membership = await db.query.projectMembers.findFirst({
     where: and(
       eq(projectMembers.projectId, projectId),
@@ -239,24 +293,21 @@ router.patch('/:id/members/:userId', requireAuth, zValidator('json', z.object({
 
   const [updated] = await db.update(projectMembers)
     .set({ role: body.role })
-    .where(
-      and(
-        eq(projectMembers.projectId, projectId),
-        eq(projectMembers.userId, targetUserId)
-      )
-    )
+    .where(and(
+      eq(projectMembers.projectId, projectId),
+      eq(projectMembers.userId, targetUserId)
+    ))
     .returning()
 
   return c.json(updated)
 })
 
-// DELETE /:id/members/:userId  ← members routes first
+// DELETE /:id/members/:userId
 router.delete('/:id/members/:userId', requireAuth, async (c) => {
   const currentUserId = c.get('userId')
   const projectId = c.req.param('id')
   const targetUserId = c.req.param('userId')
 
-  // Only managers can remove members
   const membership = await db.query.projectMembers.findFirst({
     where: and(
       eq(projectMembers.projectId, projectId),
@@ -268,7 +319,6 @@ router.delete('/:id/members/:userId', requireAuth, async (c) => {
     return c.json({ error: 'Not authorized' }, 403)
   }
 
-  // Cannot remove yourself
   if (targetUserId === currentUserId) {
     return c.json({ error: 'Cannot remove yourself from the project' }, 400)
   }
@@ -283,7 +333,7 @@ router.delete('/:id/members/:userId', requireAuth, async (c) => {
   return c.json({ success: true })
 })
 
-// PATCH  /:id                  ← general patch last
+// PATCH /:id
 router.patch('/:id', requireAuth, zValidator('json', z.object({
   name: z.string().min(3).max(100).optional(),
   description: z.string().min(10).max(500).optional(),
@@ -313,7 +363,7 @@ router.patch('/:id', requireAuth, zValidator('json', z.object({
   return c.json(updated)
 })
 
-// DELETE /api/projects/:id — delete entire project (managers only)
+// DELETE /:id
 router.delete('/:id', requireAuth, async (c) => {
   const userId = c.get('userId')
   const projectId = c.req.param('id')
@@ -334,4 +384,4 @@ router.delete('/:id', requireAuth, async (c) => {
   return c.json({ success: true })
 })
 
-export default router
+export { router as projectsRouter }
