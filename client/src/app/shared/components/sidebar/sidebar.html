@@ -22,7 +22,12 @@
       routerLinkActive="bg-slate-100 text-slate-900"
       class="flex items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
     >
-      Notifications
+      <span>Notifications</span>
+      @if (unreadCount() > 0) {
+        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+          {{ unreadCount() > 99 ? '99+' : unreadCount() }}
+        </span>
+      }
     </a>
 
     <a
