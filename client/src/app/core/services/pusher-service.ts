@@ -26,7 +26,8 @@ export class PusherService {
 
   // Subscribe to a user's personal channel
   subscribeToUser(userId: string): Channel {
-    const channelName = `user-${userId}`;
+    const safeUserId = userId.replace(/\|/g, '-')
+    const channelName = `user-${safeUserId}`;
     if (!this.channels.has(channelName)) {
       const channel = this.pusher.subscribe(channelName);
       this.channels.set(channelName, channel);

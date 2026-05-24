@@ -86,13 +86,15 @@ export async function emitEvent(
     createdBy,
     data,
   })
-
+  console.log('Triggering Pusher for project:', projectId, 'event:', type)
   // push notification update so badges refresh instantly
   for (const member of members.filter(m => m.userId !== createdBy)) {
-    await pusher.trigger(`user-${member.userId}`, 'notification.new', {
+    const safeUserId = member.userId.replace(/\|/g, '-')
+    await pusher.trigger(`user-${safeUserId}`, 'notification.new', {
       message,
       projectId,
       link: notificationLink,
     })
   }
+  console.log('Pusher trigger success')
 }

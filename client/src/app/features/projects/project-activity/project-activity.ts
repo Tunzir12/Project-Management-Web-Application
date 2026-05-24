@@ -84,7 +84,8 @@ export class ProjectActivity implements OnInit, OnDestroy {
     ];
 
     activityEvents.forEach(event => {
-      channel.bind(event, () => {
+      channel.bind(event, (pusherData: any) => {
+        if (pusherData.createdBy === this.currentUserId()) return;
         this.activityApi.getPosts(this.projectId).subscribe({
           next: (data) => {
             this.posts.set(data);
