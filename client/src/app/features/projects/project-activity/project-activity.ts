@@ -6,6 +6,9 @@ import { ActivityApi, ActivityPost } from '../../../services/activity-api';
 import { AuthService } from '../../../core/services/auth';
 import { filter, take } from 'rxjs/operators';
 
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../environments/environment';
+
 @Component({
   selector: 'app-project-activity',
   standalone: true,
@@ -20,7 +23,7 @@ export class ProjectActivity implements OnInit {
   private activityApi = inject(ActivityApi);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
-
+  private http = inject(HttpClient);
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
   posts = signal<ActivityPost[]>([]);
@@ -53,6 +56,13 @@ export class ProjectActivity implements OnInit {
       error: () => {
         this.error.set('Could not load activity.');
         this.loading.set(false);
+        this.cdr.detectChanges();
+      }
+    });
+
+    this.http.get<any>(`${environment.apiUrl}/api/users/me`).subscribe({
+      next: (profile) => {
+        this.currentUserDisplayName.set(profile.displayName ?? '?');
         this.cdr.detectChanges();
       }
     });

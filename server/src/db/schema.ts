@@ -48,11 +48,13 @@ export const tasks = pgTable('tasks', {
 
 export const usersRelations = relations(users, ({ many }) => ({
   projectMembers: many(projectMembers),
+  notifications: many(notifications),
 }))
 
 export const projectsRelations = relations(projects, ({ many }) => ({
   members: many(projectMembers),
   tasks: many(tasks),
+  weeklyReports: many(weeklyReports),
 }))
 
 export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
@@ -95,6 +97,30 @@ export const likes = pgTable('likes', {
   userId: text('user_id').notNull().references(() => users.id),
 })
 
+export const weeklyReports = pgTable('weekly_reports', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  weekNumber: integer('week_number').notNull(),
+  weekStart: text('week_start').notNull(),
+  weekEnd: text('week_end').notNull(),
+  progressPercentage: integer('progress_percentage').notNull().default(0),
+  membersAdded: text('members_added').notNull().default('[]'),
+  tasksCompleted: text('tasks_completed').notNull().default('[]'),
+  tasksOverdue: text('tasks_overdue').notNull().default('[]'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+})
+
+export const notifications = pgTable('notifications', {
+  id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  projectId: text('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+  type: text('type').notNull(),
+  message: text('message').notNull(),
+  link: text('link'),
+  read: boolean('read').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}) 
+
 export const activityPostsRelations = relations(activityPosts, ({ one, many }) => ({
   project: one(projects, {
     fields: [activityPosts.projectId],
@@ -127,5 +153,23 @@ export const likesRelations = relations(likes, ({ one }) => ({
   user: one(users, {
     fields: [likes.userId],
     references: [users.id],
+  }),
+}))
+
+export const weeklyReportsRelations = relations(weeklyReports, ({ one }) => ({
+  project: one(projects, {
+    fields: [weeklyReports.projectId],
+    references: [projects.id],
+  }),
+}))
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+  project: one(projects, {
+    fields: [notifications.projectId],
+    references: [projects.id],
   }),
 }))

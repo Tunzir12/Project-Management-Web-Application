@@ -119,7 +119,12 @@
           [disabled]="submitting()"
           class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          @if (!submitting()) { <span>Save changes</span> } @else { <span>Saving...</span> }
+          @if (!submitting()) { 
+            <span>Save changes</span> 
+          } 
+          @else { 
+            <span>Saving...</span> 
+          }
         </button>
       </div>
     </form>

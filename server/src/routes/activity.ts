@@ -3,8 +3,10 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { eq, and, desc } from 'drizzle-orm'
 import { db } from '../db/client'
-import { activityPosts, comments, likes, projectMembers } from '../db/schema'
+import { activityPosts, comments, likes, projectMembers, users } from '../db/schema'
 import { requireAuth } from '../middleware/auth'
+import { emitEvent } from '../services/event'
+
 
 const router = new Hono()
 
@@ -66,6 +68,15 @@ router.post('/:projectId/activity/:postId/comments', requireAuth,
       userId,
       content: body.content,
     }).returning()
+
+    // Notify all other project members
+    const commenter = await db.query.users.findFirst({
+      where: eq(users.id, userId)
+    })
+
+    await emitEvent('comment.added', projectId, userId, {
+      displayName: commenter?.displayName ?? 'Someone',
+    })
 
     return c.json(comment, 201)
   }

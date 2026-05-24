@@ -10,6 +10,9 @@ import { ProjectApi } from '../../../services/project-api';
 import { TaskApi, CreateTaskDto } from '../../../services/task-api';
 import { AuthService } from '../../../core/services/auth';
 
+import { filter, take } from 'rxjs/operators';
+import { printReport } from '../../../shared/utils/print';
+
 interface TaskEditDraft {
   title: string;
   description: string;
@@ -38,6 +41,9 @@ export class ProjectDetail implements OnInit {
 
   project = signal<Project | null>(null);
   tasks = signal<Task[]>([]);
+  reports = signal<any[]>([]);
+  selectedReport = signal<any | null>(null);
+
   loading = signal(true);
   currentUserProjectRole: ProjectRole = 'manager';
 
@@ -46,6 +52,9 @@ export class ProjectDetail implements OnInit {
   newMemberEmail = signal('');
   newMemberRole = signal('member');
   updatingStatus = signal(false);
+
+  showReportModal = signal(false);
+  generatingReports = signal(false);
 
   readonly projectStatuses: { value: ProjectStatus; label: string }[] = [
     { value: 'not-started', label: 'Not started' },
@@ -56,25 +65,12 @@ export class ProjectDetail implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.projectApi.getById(this.projectId).subscribe({
-      next: (data) => {
-        this.project.set(data);
-          // Find current user's role in this project
-        const currentUserId = this.authService.currentUserId();
-        const membership = (data.members as any[])?.find(
-          m => m.userId === currentUserId
-        );
-        if (membership) {
-          this.currentUserProjectRole = membership.role;
-        }
-        this.loading.set(false);
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.project.set(null);
-        this.loading.set(false);
-        this.cdr.detectChanges();
-      }
+    this.authService.user$.pipe(
+      filter(user => !!user),
+      take(1)
+    ).subscribe(user => {
+      this.authService.currentUserId.set(user?.sub ?? null);
+      this.loadProject();
     });
 
     this.taskApi.getTasks(this.projectId).subscribe({
@@ -85,6 +81,30 @@ export class ProjectDetail implements OnInit {
       error: (err) => console.error('Failed to load tasks:', err)
     });
   }
+
+private loadProject(): void {
+  this.projectApi.getById(this.projectId).subscribe({
+    next: (data) => {
+      this.project.set(data);
+      const currentUserId = this.authService.currentUserId();
+      console.log('currentUserId:', currentUserId);
+      const membership = (data.members as any[])?.find(
+        m => m.userId === currentUserId
+      );
+      if (membership) {
+        this.currentUserProjectRole = membership.role;
+      }
+      this.loading.set(false);
+      this.loadReports();
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.project.set(null);
+      this.loading.set(false);
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   get filteredTasks(): Task[] {
     return this.tasks();
@@ -238,4 +258,48 @@ export class ProjectDetail implements OnInit {
   goToActivity(): void {
     this.router.navigate(['/projects', this.projectId, 'activity']);
   }
+
+  loadReports(): void {
+    this.projectApi.getReports(this.projectId).subscribe({
+      next: (data) => {
+        this.reports.set(data);
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Failed to load reports:', err)
+    });
+  }
+
+  generateReports(): void {
+    this.generatingReports.set(true);
+    this.projectApi.generateReports(this.projectId).subscribe({
+      next: (data) => {
+        this.reports.set(data);
+        this.generatingReports.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to generate reports:', err);
+        this.generatingReports.set(false);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  openReport(report: any): void {
+    this.selectedReport.set(report);
+    this.showReportModal.set(true);
+    this.cdr.detectChanges();
+  }
+
+  closeReport(): void {
+    this.showReportModal.set(false);
+    this.selectedReport.set(null);
+  }
+
+  printReport(): void {
+    const report = this.selectedReport();
+    if (!report) return;
+    printReport(report);
+  }
+  
 }
