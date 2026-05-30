@@ -6,6 +6,8 @@ import { PusherService } from '../../../core/services/pusher-service';
 import { AuthService } from '../../../core/services/auth';
 import { filter, take } from 'rxjs/operators';
 
+import { UnreadCountService } from '../../../core/services/unread-count';
+
 @Component({
   selector: 'app-sidebar',
   standalone: true,
@@ -19,7 +21,7 @@ export class Sidebar implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
 
-  unreadCount = signal(0);
+  unreadCount = inject(UnreadCountService).count;
   private userChannel: any;
 
   ngOnInit(): void {
@@ -47,14 +49,13 @@ export class Sidebar implements OnInit, OnDestroy {
       this.userChannel.unbind_all();
     }
   }
-
+ 
   loadUnreadCount(): void {
     this.notificationApi.getUnreadCount().subscribe({
       next: (data) => {
         this.unreadCount.set(data.count);
         this.cdr.detectChanges();
-      },
-      error: (err) => console.error('Failed to load unread count:', err)
+      }
     });
   }
 }
