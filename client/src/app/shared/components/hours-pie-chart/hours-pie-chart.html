@@ -1,0 +1,40 @@
+<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+    Hours — personal vs collaborative
+  </p>
+
+  @if (personalHours === 0 && collaborativeHours === 0) {
+    <p class="text-xs text-slate-400">No hours logged yet.</p>
+  } @else {
+    <div class="flex items-center gap-6">
+      <div class="relative h-28 w-28 shrink-0">
+        <canvas baseChart
+          [data]="chartData"
+          [options]="chartOptions"
+          type="doughnut"
+        ></canvas>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <p class="text-lg font-semibold text-slate-900">{{ personalHours + collaborativeHours }}h</p>
+          <p class="text-[10px] text-slate-400">total</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-2">
+          <div class="h-3 w-3 rounded-full bg-violet-600"></div>
+          <div>
+            <p class="text-xs text-slate-500">Collaborative</p>
+            <p class="text-sm font-semibold text-slate-800">{{ collaborativeHours }}h</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="h-3 w-3 rounded-full bg-emerald-600"></div>
+          <div>
+            <p class="text-xs text-slate-500">Personal</p>
+            <p class="text-sm font-semibold text-slate-800">{{ personalHours }}h</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

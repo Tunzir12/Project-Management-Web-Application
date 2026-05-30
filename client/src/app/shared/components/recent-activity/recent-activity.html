@@ -1,0 +1,28 @@
+<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+    Recent activity
+  </p>
+
+  @if (items.length === 0) {
+    <p class="text-xs text-slate-400">No activity yet.</p>
+  } @else {
+    <div class="flex flex-col gap-3">
+      @for (item of items; track item.id) {
+        <button
+          type="button"
+          (click)="goToActivity(item.projectId)"
+          class="flex items-start gap-3 text-left hover:bg-slate-50 rounded-xl p-2 -mx-2 transition"
+        >
+          <div class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [ngClass]="getTypeColor(item.type)"></div>
+          <div class="min-w-0">
+            <p class="text-sm text-slate-800">{{ item.message }}</p>
+            <p class="mt-0.5 text-[11px] text-slate-400">
+              {{ item.project?.name ?? 'Unknown project' }} ·
+              {{ item.createdAt | date: 'MMM d · HH:mm' }}
+            </p>
+          </div>
+        </button>
+      }
+    </div>
+  }
+</div>
