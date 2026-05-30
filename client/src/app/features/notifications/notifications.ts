@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal, ChangeDetectorRef } from '@angular/c
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { NotificationApi, Notification } from '../../services/notification-api';
+import { UnreadCountService } from '../../core/services/unread-count';
 
 @Component({
   selector: 'app-notifications',
@@ -13,6 +14,7 @@ export class Notifications implements OnInit {
   private notificationApi = inject(NotificationApi);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  private unreadCountService = inject(UnreadCountService);
 
   notifications = signal<Notification[]>([]);
   loading = signal(true);
@@ -25,6 +27,9 @@ export class Notifications implements OnInit {
     this.notificationApi.getAll().subscribe({
       next: (data) => {
         this.notifications.set(data);
+        // Sync badge with actual unread count
+        const unread = data.filter(n => !n.read).length;
+        this.unreadCountService.set(unread);
         this.loading.set(false);
         this.cdr.detectChanges();
       },
@@ -37,15 +42,20 @@ export class Notifications implements OnInit {
   }
 
   openNotification(notification: Notification): void {
-    // Mark as read
+    if (notification.read) {
+      if (notification.link) this.router.navigateByUrl(notification.link);
+      return;
+    }
+
     this.notificationApi.markAsRead(notification.id).subscribe();
 
-    // Update local state
     this.notifications.update(list =>
       list.map(n => n.id === notification.id ? { ...n, read: true } : n)
     );
 
-    // Navigate to link
+    // Decrement badge
+    this.unreadCountService.decrement();
+
     if (notification.link) {
       this.router.navigateByUrl(notification.link);
     }
@@ -59,12 +69,13 @@ export class Notifications implements OnInit {
         this.notifications.update(list =>
           list.map(n => ({ ...n, read: true }))
         );
+        this.unreadCountService.reset();
         this.cdr.detectChanges();
       }
     });
   }
 
   get unreadCount(): number {
-    return this.notifications().filter(n => !n.read).length;
+    return this.unreadCountService.count();
   }
 }
