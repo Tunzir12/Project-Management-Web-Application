@@ -1,7 +1,9 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseChartDirective } from 'ng2-charts';
-import { ChartData, ChartOptions } from 'chart.js';
+import { ChartData, ChartOptions, ArcElement, Legend, Tooltip, DoughnutController, Chart } from 'chart.js';
+
+Chart.register(ArcElement, DoughnutController, Tooltip, Legend);
 
 @Component({
   selector: 'app-hours-pie-chart',
