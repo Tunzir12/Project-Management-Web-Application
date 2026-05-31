@@ -27,12 +27,14 @@ export class Profile implements OnInit {
   editingDisplayName = false;
   editingAvatarUrl = false;
   editingTimeZone = false;
+  editingEmail = false;
 
   // local editable copies
   nameDraft = '';
   displayNameDraft = '';
   avatarUrlDraft = '';
   timeZoneDraft = 'Europe/Stockholm';
+  emailDraft = '';
 
   readonly timeZones = [
     'Europe/Stockholm',
@@ -46,27 +48,27 @@ export class Profile implements OnInit {
     this.loadProfile();
   }
 
-private loadProfile(): void {
-  this.loading = true;
-  this.error = null;
-  this.success = null;
+  private loadProfile(): void {
+    this.loading = true;
+    this.error = null;
+    this.success = null;
 
-  this.profileApi.loadProfile().subscribe({
-    next: (profile) => {
-      console.log('Profile received:', profile);
-      this.profile = profile;
-      this.resetDraftsFromProfile();
-      this.loading = false;
-      this.cdr.detectChanges();
-    },
-    error: (err) => {
-      console.error('Profile load error:', err);
-      this.error = 'Could not load profile. Please try again.';
-      this.loading = false;
-      this.cdr.detectChanges();
-    },
-  });
-}
+    this.profileApi.loadProfile().subscribe({
+      next: (profile) => {
+        console.log('Profile received:', profile);
+        this.profile = profile;
+        this.resetDraftsFromProfile();
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Profile load error:', err);
+        this.error = 'Could not load profile. Please try again.';
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
 
   private resetDraftsFromProfile(): void {
     if (!this.profile) return;
@@ -196,8 +198,49 @@ private loadProfile(): void {
   }
 
   // Placeholder handlers for email/password managed by Auth0
-  onChangeEmailAuth0(): void {
-    // later: redirect to Auth0 user profile / account management page
+  onEditEmail(): void {
+    this.error = null;
+    this.success = null;
+    if (!this.profile) return;
+    this.emailDraft = this.profile.email;
+    this.editingEmail = true;
+  }
+
+  onCancelEmail(): void {
+    if (!this.profile) return;
+    this.emailDraft = this.profile.email;
+    this.editingEmail = false;
+  }
+
+  onSaveEmail(): void {
+    if (!this.profile) return;
+    const value = this.emailDraft.trim();
+    if (!value) {
+      this.error = 'Please provide a valid email address.';
+      return;
+    }
+
+    this.saving = true;
+    this.error = null;
+    this.success = null;
+
+    this.profileApi.updateEmail(value).subscribe({
+      next: (updated) => {
+        this.profile = updated;
+        this.resetDraftsFromProfile();
+        this.saving = false;
+        this.success = 'Email updated successfully.';
+        this.editingEmail = false;
+        console.log('Email updated successfully:', updated.email);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Update email error:', err);
+        this.saving = false;
+        this.error = 'Could not update email. Please try again.';
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   onChangePasswordAuth0(): void {

@@ -5,13 +5,13 @@
     </a>
 
     <div class="flex items-center gap-3 sm:gap-4">
-      @if (auth.user$ | async; as user) {
+      @if ((profile$ | async); as profile) {
         <div class="hidden text-right sm:block">
           <p class="text-sm font-medium text-slate-800">
-            {{ user.name || 'User' }}
+            {{ profile.displayName || profile.name || 'User' }}
           </p>
           <p class="text-xs text-slate-500">
-            {{ user.email || 'Signed in' }}
+            {{ profile.email || 'Signed in' }}
           </p>
         </div>
       }

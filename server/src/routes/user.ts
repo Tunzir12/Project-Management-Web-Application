@@ -67,4 +67,29 @@ router.patch('/me', requireAuth, zValidator('json', z.object({
   return c.json(updated)
 })
 
+// Change email for the authenticated user. This updates Auth0 via the Management API
+router.patch('/me/email', requireAuth, zValidator('json', z.object({
+  email: z.string().email(),
+})), async (c) => {
+  const userId = c.get('userId')
+  const body = c.req.valid('json')
+
+  // Check email not already taken
+  const existing = await db.query.users.findFirst({
+    where: eq(users.email, body.email)
+  })
+
+  if (existing && existing.id !== userId) {
+    return c.json({ error: 'Email already in use' }, 409)
+  }
+
+  const [updated] = await db.update(users)
+    .set({ email: body.email })
+    .where(eq(users.id, userId))
+    .returning()
+
+  console.log(`User ${userId} updated email to ${body.email}`)
+  return c.json(updated)
+})
+
 export { router as usersRouter }

@@ -16,4 +16,8 @@ export class ProfileApi {
   updateProfile(patch: Partial<UserProfile>): Observable<UserProfile> {
     return this.http.patch<UserProfile>(`${this.base}/me`, patch);
   }
+
+  updateEmail(email: string): Observable<UserProfile> {
+    return this.http.patch<UserProfile>(`${this.base}/me/email`, { email });
+  }
 }
