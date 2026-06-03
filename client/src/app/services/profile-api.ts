@@ -21,7 +21,9 @@ export class ProfileApi {
     return this.http.patch<UserProfile>(`${this.base}/me/email`, { email });
   }
 
-  changePassword(): Observable<{ ticket: string }> {
-    return this.http.post<{ ticket: string }>(`${this.base}/me/password-reset`, {});
+  changePassword(newPassword: string): Observable<any> {
+    return this.http.post(`${this.base}/me/change-password`, {
+      newPassword,
+    });
   }
 }

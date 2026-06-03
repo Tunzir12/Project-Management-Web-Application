@@ -14,6 +14,7 @@ export interface CreateProjectDto {
 }
 
 @Injectable({ providedIn: 'root' })
+
 export class ProjectApi {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/api/projects`;

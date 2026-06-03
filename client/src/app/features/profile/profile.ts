@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProfileApi } from '../../services/profile-api';
 import { UserProfile } from '../../models/profile.model';
+import { AuthService } from '../../core/services/auth';
 
 @Component({
   selector: 'app-profile',
@@ -14,6 +15,7 @@ import { UserProfile } from '../../models/profile.model';
 export class Profile implements OnInit {
   private profileApi = inject(ProfileApi);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
 
   loading = true;
   saving = false;
@@ -43,6 +45,13 @@ export class Profile implements OnInit {
     'America/New_York',
     'Asia/Dhaka',
   ];
+
+  // password change state
+  editingPassword = false;
+  newPasswordDraft = '';
+  confirmPasswordDraft = '';
+  showNewPassword = false;
+  showConfirmPassword = false;
 
   ngOnInit(): void {
     this.loadProfile();
@@ -243,23 +252,54 @@ export class Profile implements OnInit {
     });
   }
 
-  onChangePasswordAuth0(): void {
+  onEditPassword(): void {
+    this.error = null;
+    this.success = null;
+    this.newPasswordDraft = '';
+    this.confirmPasswordDraft = '';
+    this.editingPassword = true;
+  }
+
+  onCancelPassword(): void {
+    this.editingPassword = false;
+    this.newPasswordDraft = '';
+    this.confirmPasswordDraft = '';
+  }
+
+  onSavePassword(): void {
+    if (!this.profile) return;
+
+    if (this.newPasswordDraft.length < 8) {
+      this.error = 'New password must be at least 8 characters.';
+      return;
+    }
+
+    if (this.newPasswordDraft !== this.confirmPasswordDraft) {
+      this.error = 'Passwords do not match.';
+      return;
+    }
+
     this.saving = true;
     this.error = null;
     this.success = null;
 
-    this.profileApi.changePassword().subscribe({
-      next: (res) => {
+    this.profileApi.changePassword(this.newPasswordDraft).subscribe({
+      next: () => {
         this.saving = false;
-        this.success = 'Password reset email sent. Check your inbox.';
-        console.log('Password reset ticket:', res.ticket);
-        // Redirect to Auth0 password change page
-        window.open(res.ticket, '_blank');
+        this.success = 'Password changed successfully. Please log in again.';
+        this.editingPassword = false;
+        this.newPasswordDraft = '';
+        this.confirmPasswordDraft = '';
+        console.log('Password changed successfully');
         this.cdr.detectChanges();
+        // Log user out after password change
+        setTimeout(() => {
+          this.authService.logout();
+        }, 2000);
       },
-      error: () => {
+      error: (err) => {
         this.saving = false;
-        this.error = 'Could not send password reset email. Please try again.';
+        this.error = err.error?.error ?? 'Could not change password. Please try again.';
         this.cdr.detectChanges();
       }
     });

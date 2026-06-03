@@ -67,38 +67,15 @@ router.patch('/me', requireAuth, zValidator('json', z.object({
   return c.json(updated)
 })
 
-// Change email for the authenticated user. This updates Auth0 via the Management API
-router.patch('/me/email', requireAuth, zValidator('json', z.object({
-  email: z.string().email(),
-})), async (c) => {
+// POST /api/users/me/change-password
+router.post('/me/change-password', requireAuth, zValidator('json', z.object({
+    newPassword: z.string().min(8),
+  })), async (c) => {
   const userId = c.get('userId')
   const body = c.req.valid('json')
 
-  // Check email not already taken
-  const existing = await db.query.users.findFirst({
-    where: eq(users.email, body.email)
-  })
-
-  if (existing && existing.id !== userId) {
-    return c.json({ error: 'Email already in use' }, 409)
-  }
-
-  const [updated] = await db.update(users)
-    .set({ email: body.email })
-    .where(eq(users.id, userId))
-    .returning()
-
-  console.log(`User ${userId} updated email to ${body.email}`)
-  return c.json(updated)
-})
-
-// POST /api/users/me/password-reset — sends password reset email via Auth0
-router.post('/me/password-reset', requireAuth, async (c) => {
-  const userId = c.get('userId')
-
   try {
-    // Get management API token
-    const tokenRes = await fetch(`https://${process.env.AUTH0_DOMAIN}/oauth/token`, {
+    const mgmtTokenRes = await fetch(`https://${process.env.AUTH0_DOMAIN}/oauth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -106,41 +83,44 @@ router.post('/me/password-reset', requireAuth, async (c) => {
         client_id: process.env.AUTH0_MGMT_CLIENT_ID,
         client_secret: process.env.AUTH0_MGMT_CLIENT_SECRET,
         audience: `https://${process.env.AUTH0_DOMAIN}/api/v2/`,
-      })
+      }),
     })
 
-    const { access_token } = await tokenRes.json() as { access_token: string }
+    const mgmtTokenData = await mgmtTokenRes.json() as any
+    console.log('Management token response:', mgmtTokenData)
 
-    // Get user email from database
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, userId)
-    })
+    if (!mgmtTokenRes.ok || !mgmtTokenData.access_token) {
+      console.error('Failed to get management token:', mgmtTokenData)
+      return c.json({ error: 'Could not authenticate with Auth0' }, 500)
+    }
 
-    if (!user) return c.json({ error: 'User not found' }, 404)
+    const mgmtToken = mgmtTokenData.access_token
 
-    // Create password change ticket
-    const ticketRes = await fetch(`https://${process.env.AUTH0_DOMAIN}/api/v2/tickets/password-change`, {
-      method: 'POST',
+    const connection = process.env.AUTH0_DB_CONNECTION ?? 'Username-Password-Authentication'
+    const changeRes = await fetch(`https://${process.env.AUTH0_DOMAIN}/api/v2/users/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
       headers: {
+        Authorization: `Bearer ${mgmtToken}`,
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${access_token}`,
       },
       body: JSON.stringify({
-        user_id: userId,
-        result_url: `${process.env.CLIENT_URL ?? 'http://localhost:4200'}/profile`,
-        ttl_sec: 86400,
-      })
+        password: body.newPassword,
+        connection,
+      }),
     })
 
-    const ticket = await ticketRes.json() as { ticket: string }
+    const changeData = await changeRes.json() as any
+    if (!changeRes.ok) {
+      console.error('Auth0 change password failed:', changeData)
+      return c.json({ error: changeData.message ?? 'Could not change password' }, 500 as any)
+    }
 
-    console.log(`Password reset ticket created for user ${userId}`)
-    return c.json({ ticket: ticket.ticket })
-
+    return c.json({ success: true })
   } catch (err) {
-    console.error('Password reset error:', err)
-    return c.json({ error: 'Could not create password reset ticket' }, 500)
+    console.error('Change password error:', err)
+    return c.json({ error: 'Internal server error' }, 500)
   }
 })
+
 
 export { router as usersRouter }
