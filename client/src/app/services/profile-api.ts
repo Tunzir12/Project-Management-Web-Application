@@ -20,4 +20,8 @@ export class ProfileApi {
   updateEmail(email: string): Observable<UserProfile> {
     return this.http.patch<UserProfile>(`${this.base}/me/email`, { email });
   }
+
+  changePassword(): Observable<{ ticket: string }> {
+    return this.http.post<{ ticket: string }>(`${this.base}/me/password-reset`, {});
+  }
 }

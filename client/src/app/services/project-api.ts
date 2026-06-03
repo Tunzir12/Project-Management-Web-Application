@@ -54,7 +54,7 @@ export class ProjectApi {
     return this.http.get<any[]>(`${this.base}/${projectId}/reports`);
   }
 
-generateReports(projectId: string): Observable<any[]> {
-  return this.http.post<any[]>(`${this.base}/${projectId}/reports/generate`, {});
-}
+  generateReports(projectId: string): Observable<any[]> {
+    return this.http.post<any[]>(`${this.base}/${projectId}/reports/generate`, {});
+  }
 }

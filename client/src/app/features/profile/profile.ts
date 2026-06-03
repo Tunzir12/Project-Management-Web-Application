@@ -244,6 +244,24 @@ export class Profile implements OnInit {
   }
 
   onChangePasswordAuth0(): void {
-    // later: redirect to Auth0 password change flow
+    this.saving = true;
+    this.error = null;
+    this.success = null;
+
+    this.profileApi.changePassword().subscribe({
+      next: (res) => {
+        this.saving = false;
+        this.success = 'Password reset email sent. Check your inbox.';
+        console.log('Password reset ticket:', res.ticket);
+        // Redirect to Auth0 password change page
+        window.open(res.ticket, '_blank');
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.saving = false;
+        this.error = 'Could not send password reset email. Please try again.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 }
