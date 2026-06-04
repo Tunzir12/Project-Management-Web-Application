@@ -87,7 +87,6 @@ router.post('/me/change-password', requireAuth, zValidator('json', z.object({
     })
 
     const mgmtTokenData = await mgmtTokenRes.json() as any
-    console.log('Management token response:', mgmtTokenData)
 
     if (!mgmtTokenRes.ok || !mgmtTokenData.access_token) {
       console.error('Failed to get management token:', mgmtTokenData)
