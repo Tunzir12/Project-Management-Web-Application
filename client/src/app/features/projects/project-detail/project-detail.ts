@@ -52,6 +52,7 @@ export class ProjectDetail implements OnInit {
   newMemberEmail = signal('');
   newMemberRole = signal('member');
   updatingStatus = signal(false);
+  deletingProject = signal(false);
 
   showReportModal = signal(false);
   generatingReports = signal(false);
@@ -261,7 +262,72 @@ private loadProject(): void {
         this.newMemberRole.set('member');
         this.showAddMemberForm.set(false);
       },
-      error: (err) => console.error('Failed to add member:', err)
+      error: (err) => {console.error('Failed to add member:', err)
+        window.confirm(
+        'The member must have an account and be registered in the system to be added. Please ask them to sign up first.'
+      );
+      }
+    });
+  }
+
+  updateMemberRole(memberId: string, role: string): void {
+    if (!this.canManageMembers) return;
+
+    this.projectApi.updateMemberRole(this.projectId, memberId, role).subscribe({
+      next: () => {
+        this.projectApi.getById(this.projectId).subscribe({
+          next: (data) => {
+            this.project.set(data);
+            this.cdr.detectChanges();
+          }
+        });
+      },
+      error: (err) => console.error('Failed to update member role:', err)
+    });
+  }
+
+  removeMember(memberId: string): void {
+    if (!this.canManageMembers) return;
+
+    const confirmed = window.confirm('Remove this member from the project?');
+    if (!confirmed) return;
+
+    this.projectApi.removeMember(this.projectId, memberId).subscribe({
+      next: () => {
+        this.projectApi.getById(this.projectId).subscribe({
+          next: (data) => {
+            this.project.set(data);
+            this.cdr.detectChanges();
+          }
+        });
+      },
+      error: (err) => console.error('Failed to remove member:', err)
+    });
+  }
+
+  get canDeleteProject(): boolean {
+    return this.currentUserProjectRole === 'manager';
+  }
+
+  deleteProject(): void {
+    if (!this.project() || !this.canDeleteProject) return;
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this project? This action cannot be undone.'
+    );
+    if (!confirmed) return;
+
+    this.deletingProject.set(true);
+    this.projectApi.deleteProject(this.projectId).subscribe({
+      next: () => {
+        this.deletingProject.set(false);
+        this.router.navigate(['/projects']);
+      },
+      error: (err) => {
+        console.error('Failed to delete project:', err);
+        this.deletingProject.set(false);
+        this.cdr.detectChanges();
+      }
     });
   }
 

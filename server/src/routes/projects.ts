@@ -10,6 +10,20 @@ import { generateReportsForProject } from '../services/report'
 
 const router = new Hono()
 
+async function syncProjectType(projectId: string) {
+  const members = await db.query.projectMembers.findMany({
+    where: eq(projectMembers.projectId, projectId),
+  })
+
+  const expectedType = members.length > 1 ? 'collaborative' : 'personal'
+
+  await db.update(projects)
+    .set({ type: expectedType })
+    .where(eq(projects.id, projectId))
+
+  return expectedType
+}
+
 // GET /
 router.get('/', requireAuth, async (c) => {
   const userId = c.get('userId')
@@ -20,6 +34,8 @@ router.get('/', requireAuth, async (c) => {
   })
 
   const result = await Promise.all(memberships.map(async m => {
+    await syncProjectType(m.project.id)
+
     const allMembers = await db.query.projectMembers.findMany({
       where: eq(projectMembers.projectId, m.project.id),
     })
@@ -121,6 +137,8 @@ router.get('/:id', requireAuth, async (c) => {
   })
 
   if (!membership) return c.json({ error: 'Project not found' }, 404)
+
+  await syncProjectType(projectId)
 
   const project = await db.query.projects.findFirst({
     where: eq(projects.id, projectId),
@@ -263,6 +281,8 @@ router.post('/:id/members', requireAuth, zValidator('json', z.object({
     role: body.role,
   })
 
+  await syncProjectType(projectId)
+
   await emitEvent('member.added', projectId, userId, {
     displayName: targetUser.displayName,
     role: body.role,
@@ -330,6 +350,8 @@ router.delete('/:id/members/:userId', requireAuth, async (c) => {
     )
   )
 
+  await syncProjectType(projectId)
+
   return c.json({ success: true })
 })
 
@@ -337,6 +359,7 @@ router.delete('/:id/members/:userId', requireAuth, async (c) => {
 router.patch('/:id', requireAuth, zValidator('json', z.object({
   name: z.string().min(3).max(100).optional(),
   description: z.string().min(10).max(500).optional(),
+  type: z.enum(['personal', 'collaborative']).optional(),
   status: z.enum(['not-started', 'in-progress', 'on-hold', 'completed']).optional(),
   plannedHours: z.number().min(0).nullable().optional(),
 })), async (c) => {
@@ -353,6 +376,16 @@ router.patch('/:id', requireAuth, zValidator('json', z.object({
 
   if (!membership || membership.role !== 'manager') {
     return c.json({ error: 'Not authorized' }, 403)
+  }
+
+  if (body.type === 'personal') {
+    const members = await db.query.projectMembers.findMany({
+      where: eq(projectMembers.projectId, projectId),
+    })
+
+    if (members.length > 1) {
+      body.type = 'collaborative'
+    }
   }
 
   const [updated] = await db.update(projects)
