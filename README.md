@@ -1,6 +1,6 @@
 # TDDD27_2026
 
-# Collaborative Project Management App
+# Collaborative Project Management App - TeamUp
 
 ## Project Overview
 
@@ -229,7 +229,7 @@ The main dashboard shows the logged-in user's activity across all projects with 
 - Form validation with clear error messages on all forms.
 - Secure authentication and route authorization via JWT middleware.
 - Clean normalized database schema with cascade deletes.
-- Real-time updates without page refresh using Pusher WebSockets.
+- Real-time updates without page refresh using Pusher.js.
 
 ---
 

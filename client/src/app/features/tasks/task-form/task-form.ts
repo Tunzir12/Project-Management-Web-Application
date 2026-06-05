@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, Input, inject, OnInit } from '@angular/core';
+import { Component, EventEmitter, Output, Input, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { TaskStatus } from '../../../models/task.model';
@@ -14,6 +14,7 @@ export class TaskForm implements OnInit {
   @Input() projectId!: string;
   @Input() members: ProjectMember[] = [];
   @Input() currentRole: ProjectRole = 'member';
+  private cdr = inject(ChangeDetectorRef);
 
   @Output() cancelled = new EventEmitter<void>();
   @Output() submitted = new EventEmitter<{
@@ -73,6 +74,7 @@ export class TaskForm implements OnInit {
   onSubmit(): void {
     if (this.form.invalid || this.submitting) {
       this.form.markAllAsTouched();
+      this.cdr.detectChanges();
       return;
     }
 

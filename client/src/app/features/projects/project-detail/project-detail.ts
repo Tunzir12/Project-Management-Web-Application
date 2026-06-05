@@ -110,6 +110,14 @@ private loadProject(): void {
     return this.tasks();
   }
 
+  get totalTasksCount(): number {
+    return this.tasks().length;
+  }
+
+  get completedTasksCount(): number {
+    return this.tasks().filter(t => t.status === 'completed').length;
+  }
+
   get canManageMembers(): boolean {
     return this.currentUserProjectRole === 'manager' ||
       this.currentUserProjectRole === 'moderator';
@@ -167,7 +175,10 @@ private loadProject(): void {
         this.tasks.update(existing =>
           existing.map(t => t.id === event.taskId ? updated : t)
         );
-        this.cdr.detectChanges();
+        this.projectApi.getById(this.projectId).subscribe(project => {
+          this.project.set(project);
+          this.cdr.detectChanges();
+        });
       },
       error: (err) => console.error('Failed to update task:', err)
     });
@@ -177,7 +188,11 @@ private loadProject(): void {
     this.taskApi.deleteTask(this.projectId, taskId).subscribe({
       next: () => {
         this.tasks.update(existing => existing.filter(t => t.id !== taskId));
-        this.cdr.detectChanges();
+        this.projectApi.getById(this.projectId).subscribe(project => {
+          this.project.set(project);
+          this.showTaskForm.set(false);
+          this.cdr.detectChanges();
+        });
       },
       error: (err) => console.error('Failed to delete task:', err)
     });
@@ -208,8 +223,11 @@ private loadProject(): void {
     this.taskApi.createTask(this.projectId, payload).subscribe({
       next: (newTask) => {
         this.tasks.update((existing) => [newTask, ...existing]);
-        this.showTaskForm.set(false);
-        this.cdr.detectChanges();
+        this.projectApi.getById(this.projectId).subscribe(project => {
+          this.project.set(project);
+          this.showTaskForm.set(false);
+          this.cdr.detectChanges();
+        });
       },
       error: (err) => console.error('Failed to create task:', err)
     });
