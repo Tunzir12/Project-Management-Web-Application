@@ -12,6 +12,7 @@ import { AuthService } from '../../../core/services/auth';
 
 import { filter, take } from 'rxjs/operators';
 import { printReport } from '../../../shared/utils/print';
+import { PusherService } from '../../../core/services/pusher-service';
 
 interface TaskEditDraft {
   title: string;
@@ -36,7 +37,7 @@ export class ProjectDetail implements OnInit {
   private taskApi = inject(TaskApi);
   private cdr = inject(ChangeDetectorRef);
   private authService = inject(AuthService);
-
+  private pusherService = inject(PusherService);
   readonly projectId = this.route.snapshot.paramMap.get('projectId') ?? '';
 
   project = signal<Project | null>(null);
@@ -72,6 +73,27 @@ export class ProjectDetail implements OnInit {
     ).subscribe(user => {
       this.authService.currentUserId.set(user?.sub ?? null);
       this.loadProject();
+      //pusher service needs to be initialized after we have the user ID for real-time updates
+      const channel = this.pusherService.subscribeToProject(this.projectId);
+
+      const taskEvents = ['task.created', 'task.status_changed', 'hours.logged', 'task.assigned'];
+
+      taskEvents.forEach(event => {
+        channel.bind(event, (pusherData: any) => {
+          // Don't reload if current user triggered it (already updated optimistically)
+          if (pusherData.createdBy === this.authService.currentUserId()) return;
+
+          this.taskApi.getTasks(this.projectId).subscribe({
+            next: (data) => {
+              this.tasks.set(data);
+              this.projectApi.getById(this.projectId).subscribe(project => {
+                this.project.set(project);
+                this.cdr.detectChanges();
+              });
+            }
+          });
+        });
+      });
     });
 
     this.taskApi.getTasks(this.projectId).subscribe({
@@ -83,29 +105,29 @@ export class ProjectDetail implements OnInit {
     });
   }
 
-private loadProject(): void {
-  this.projectApi.getById(this.projectId).subscribe({
-    next: (data) => {
-      this.project.set(data);
-      const currentUserId = this.authService.currentUserId();
-      console.log('currentUserId:', currentUserId);
-      const membership = (data.members as any[])?.find(
-        m => m.userId === currentUserId
-      );
-      if (membership) {
-        this.currentUserProjectRole = membership.role;
+  private loadProject(): void {
+    this.projectApi.getById(this.projectId).subscribe({
+      next: (data) => {
+        this.project.set(data);
+        const currentUserId = this.authService.currentUserId();
+        console.log('currentUserId:', currentUserId);
+        const membership = (data.members as any[])?.find(
+          m => m.userId === currentUserId
+        );
+        if (membership) {
+          this.currentUserProjectRole = membership.role;
+        }
+        this.loading.set(false);
+        this.loadReports();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.project.set(null);
+        this.loading.set(false);
+        this.cdr.detectChanges();
       }
-      this.loading.set(false);
-      this.loadReports();
-      this.cdr.detectChanges();
-    },
-    error: () => {
-      this.project.set(null);
-      this.loading.set(false);
-      this.cdr.detectChanges();
-    }
-  });
-}
+    });
+  }
 
   get filteredTasks(): Task[] {
     return this.tasks();
@@ -354,6 +376,20 @@ private loadProject(): void {
   }
 
   generateReports(): void {
+    const project = this.project();
+    if (!project) return;
+
+    const createdAt = new Date(project.createdAt);
+    const now = new Date();
+    const daysSinceCreation = Math.floor(
+      (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    if (daysSinceCreation < 7) {
+      alert('This project must be at least 7 days old to generate a report.');
+      return;
+    }
+
     this.generatingReports.set(true);
     this.projectApi.generateReports(this.projectId).subscribe({
       next: (data) => {
