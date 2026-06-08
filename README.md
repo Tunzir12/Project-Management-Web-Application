@@ -2,6 +2,9 @@
 
 # Collaborative Project Management App - TeamUp
 
+Project Demonstration Link : https://youtu.be/_T2bUAvsvfg
+Code Demonstration Link: https://youtu.be/zjehkCTkEOg
+
 ## Project Overview
 
 A full-stack web application for managing personal and collaborative projects. Users can create projects, manage tasks, log worked hours, track progress, interact through a real-time event-based activity timeline, receive in-app notifications, and view weekly project reports and analytics on the dashboard.
